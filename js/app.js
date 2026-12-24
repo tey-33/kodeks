@@ -2,7 +2,8 @@ import * as c from './core.js';
 import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
 import { figures } from './figures.js';
 import { wheel } from './wheel.js';
-import { reviewQuestion, mix } from './practice.js';
+import { reviewQuestion, mix, eventsToSort, gapBefore, yearLabel } from './practice.js';
+import timeline from '../content/timeline.js';
 import { listenButton, stop as hushVoice } from './voice.js';
 import { hush } from './audio.js';
 import { pad } from './pad.js';
@@ -325,7 +326,7 @@ function home() {
   if (nd.status === 'open') main = `<h1>${esc(d.a.short)}</h1><p class="soft">День ${d.n} з ${days.length}: ${sphereName[d.a.s]} та ${sphereName[d.b.s]}${due ? `. Спершу ${plural(Math.min(due, REVIEW_LIMIT), 'повторення', 'повторення', 'повторень')}` : ''}.</p>
       <div class="modes" role="group" aria-label="Де ти зараз"><button data-m="home" aria-pressed="${S.mode !== 'metro'}">Вдома</button><button data-m="metro" aria-pressed="${S.mode === 'metro'}">У метро</button></div>
       <a class="go" href="#/day/${d.n}">${started ? 'Продовжити' : 'Почати, 15–20 хв'}</a>
-      ${due ? '<a class="text-btn" style="display:block;text-align:center" href="#/quick">Важкий день? Лише повторення, 3 хв</a>' : ''}`;
+      ${due > 2 * REVIEW_LIMIT ? `<div class="note"><strong>Накопичилося ${plural(due, 'повторення', 'повторення', 'повторень')}.</strong> Нове зачекає: сьогодні корисніше <a href="#/quick">лише повторити</a>.</div>` : due ? '<a class="text-btn" style="display:block;text-align:center" href="#/quick">Важкий день? Лише повторення, 3 хв</a>' : ''}`;
   else if (nd.status === 'tomorrow') main = `<h1>На сьогодні все</h1><p class="soft">Завтра: ${esc(d.a.short)}. Паузи між днями роблять половину роботи: пам'ять закріплюється, коли встигаєш трохи забути.</p>
       ${due ? '<a class="go" href="#/quick">Повторити ще трохи</a>' : ''}<a class="text-btn" style="display:block;text-align:center" href="#/day/${d.n}">Хочу наступний день уже зараз</a>`;
   else main = `<h1>Місяць пройдено</h1><p class="soft">Тепер головне не розгубити. Ідеї повертатимуться дедалі рідше.</p>${due ? '<a class="go" href="#/quick">Повторити</a>' : '<p>На сьогодні повторень немає.</p>'}`;
@@ -337,6 +338,7 @@ function home() {
     <div class="week" aria-label="Останні сім днів">${c.lastWeek(S, today()).map(x => `<i class="${x.on ? 'on' : ''}" title="${x.day}">${+x.day.slice(8)}</i>`).join('')}</div>
     <nav class="nav"><a href="#/codex">Кодекс <span>${plural(Object.keys(S.days).length, 'сторінка', 'сторінки', 'сторінок')}</span></a>
       ${known >= 4 ? `<a href="#/mix">Мікс <span>${plural(Math.min(MIX, known), 'питання', 'питання', 'питань')} з пройденого</span></a>` : ''}
+      ${known ? `<a href="#/time">Стрічка часу <span>${plural(timeline.filter(e => doneDays().has(e[2])).length, 'подія', 'події', 'подій')}</span></a>` : ''}
       <a href="#/summary">Що лишилося в голові <span>${plural(known, 'ідея', 'ідеї', 'ідей')}</span></a>
       <a href="#/settings">Копія та офлайн <span class="offline"></span></a></nav></main>`);
   $$('.modes button').forEach(b => b.onclick = () => { save({ ...S, mode: b.dataset.m }); $$('.modes button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -380,6 +382,23 @@ function deepPage(n) {
   mountFigs(); listen(app, x.p);
   choice($('.check-deep'), x.q, `deep${n}`, () => { save(c.markActive(c.markDeep(S, n), today())); });
 }
+const doneDays = () => new Set(Object.keys(S.days).map(Number));
+function timePage() {
+  const done = doneDays(), list = timeline.filter(e => done.has(e[2])), left = timeline.length - list.length;
+  show(`<main class="page">${back()}<h1>Стрічка часу</h1><p class="soft">Що було раніше, що пізніше і що водночас.${left ? ` Ще ${plural(left, 'подія додасться', 'події додадуться', 'подій додасться')} з новими днями.` : ''}</p>
+    ${eventsToSort(timeline, done, 5, 's') ? '<a class="go" href="#/order">Розставити події за часом</a>' : ''}
+    <ol class="time">${list.map((e, i) => { const gap = i && gapBefore(list[i - 1][0], e[0]); return `${gap ? `<li class="gap">близько ${Math.round(gap / 10) * 10} років</li>` : ''}<li><b>${esc(yearLabel(e))}</b><span><a href="#/codex/${e[2]}">${md(e[1])}</a>${e[3]?.u ? `<small>${esc(e[3].u)}</small>` : ''}</span></li>`; }).join('')}</ol></main>`);
+}
+function orderPage() {
+  const seed = String(Date.now()), list = eventsToSort(timeline, doneDays(), 5, seed);
+  if (!list) return void (location.hash = '#/time');
+  const root = frame(0, 1, 'Стрічка часу'); $('.bar .mode').remove(); $('.bar .x').onclick = () => { location.hash = '#/time'; };
+  games.order(root, { q: 'Від найдавнішого до найновішого', items: list.map(e => e[1]), w: list.map(e => `${yearLabel(e)}: ${e[1]}`).join('. ') + '.' }, seed, () => {
+    $$('.steps li > span').forEach((el, i) => { el.textContent = list[i][0]; el.parentNode.classList.add('dated'); }); $('.after').innerHTML = '';
+    save(c.markActive(S, today())); $('.track i').style.width = '100%';
+    next('Ще п’ять подій', orderPage);
+  });
+}
 function spherePage(id) {
   if (!sphereName[id]) return void (location.hash = '#/');
   const all = Object.keys(ideas).filter(k => sphereOf[k] === id), mine = all.filter(k => S.ideas[k]), lv = c.sphereLevels(S, sphereOf)[id];
@@ -411,7 +430,7 @@ function settings() {
       <label class="alt" style="margin-top:10px;cursor:pointer">Відновити з файлу<input class="visually-hidden import" type="file" accept="application/json,.json"></label></section>
     <section><h3>Без інтернету</h3><p class="off">Перевіряю…</p></section>
     <section><h3>Малюнки та шрифти</h3><p>Картини, фото й шрифти вільні. <a href="#/credits">Автори та ліцензії</a>.</p></section>
-    <section><h3>Режими</h3><p>«Вдома»: пояснюєш уголос, малюєш, міряєш, пробуєш. «У метро»: усе мовчки, однією рукою, замість розповіді збираєш думки по порядку. Перемкнути можна будь-коли, місце в уроці зберігається.</p></section></main>`);
+    <section><h3>Режими</h3><p>«Вдома»: пояснюєш уголос, малюєш, міряєш, пробуєш. «У метро»: усе мовчки, однією рукою, замість розповіді збираєш думки по порядку. Перемкнути можна будь-коли, місце в уроці зберігається.</p><p>На комп'ютері відповідай клавішами 1–4, а Enter веде далі.</p></section></main>`);
   offlineReady().then(ok => { const el = $('.off'); if (el) el.textContent = ok ? 'Усе завантажено: уроки й картинки працюють у тунелі та в літаку.' : 'Ще завантажується. Побудь тут хвилину з інтернетом або відкрий застосунок ще раз.'; });
   $('.export').onclick = async () => {
     const file = new File([c.exportState(S)], `kodeks-${today()}.json`, { type: 'application/json' });
@@ -463,12 +482,20 @@ function render() {
   if (page === 'settings') return settings();
   if (page === 'credits') return creditsPage();
   if (page === 'mix') return practice();
+  if (page === 'time') return timePage();
+  if (page === 'order') return orderPage();
   home();
 }
 let quick = null;
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/quick')) quick = null; run = null; render(); });
 app.addEventListener('click', e => { const s = e.target.closest?.('.sector'); if (s) location.hash = `#/sphere/${s.dataset.s}`; });
 app.addEventListener('keydown', e => { const s = e.target.closest?.('.sector'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.hash = `#/sphere/${s.dataset.s}`; } });
+/* On a laptop: 1–4 picks an option, Enter goes on. */
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog') || e.target.closest?.('input, textarea')) return;
+  if (/^[1-9]$/.test(e.key)) { const o = $$('.body .opt:not([disabled]):not([data-zoom]), .body .check')[e.key - 1]; if (o) { e.preventDefault(); o.click(); } }
+  else if (e.key === 'Enter' && !e.target.closest?.('button, a, .sector')) { const b = $('.foot .go'); if (b) { e.preventDefault(); b.click(); } }
+});
 /* Tap any picture to see it whole. */
 app.addEventListener('click', e => {
   const b = e.target.closest?.('[data-zoom]'); if (!b) return;

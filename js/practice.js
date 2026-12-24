@@ -31,3 +31,14 @@ export function mix(state, ideas, count, seed, extraOf = () => null) {
   return order.map((id, i) => [ideaLevel(state.ideas[id]) + i / order.length, id]).sort((a, b) => a[0] - b[0]).slice(0, count)
     .map(([, id]) => ({ id, q: pick(questionPool(ideas[id], ideas, met, extraOf(id)), seed + id) }));
 }
+
+/* Events to put in order: from finished days, far enough apart that reasoning helps (older dates need wider gaps). */
+export function eventsToSort(timeline, done, count, seed) {
+  const picked = [];
+  for (const e of shuffle(timeline.filter(x => done.has(x[2])), seed)) {
+    if (picked.length < count && picked.every(p => Math.abs(p[0] - e[0]) >= Math.max(5, (2026 - Math.max(p[0], e[0])) * .08))) picked.push(e);
+  }
+  return picked.length < count ? null : picked.sort((a, b) => a[0] - b[0]);
+}
+export const yearLabel = ([y, , , x]) => x?.l ?? String(y);
+export const gapBefore = (from, to) => (to - from >= 40 ? to - from : 0);
