@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as m from '../js/models.js';
+
+test('the Moon is dark at new moon, half lit at first quarter and full mid-month', () => {
+  assert.equal(m.moonLit(0).toFixed(2), '0.00');
+  assert.equal(m.moonLit(29.53 / 4).toFixed(2), '0.50');
+  assert.equal(m.moonLit(29.53 / 2).toFixed(2), '1.00');
+  assert.equal(m.moonPhase(3), 'молодий серп');
+  assert.equal(m.moonPhase(14.8), 'повня');
+  assert.equal(m.moonPhase(26), 'старий серп');
+  assert.equal(m.moonPhase(29.5), 'молодик');
+});
+
+test('a rare disease makes most positive tests false', () => {
+  assert.deepEqual(m.positives(1000, 1, .05), { sick: 1, scared: 50, chance: 1 / 51 });
+  assert.equal(m.positives(1000, 200, .05).chance.toFixed(2), '0.83');
+});
+
+test('prices compound', () => {
+  assert.equal(m.priceFactor(0, 40), 1);
+  assert.equal(m.priceFactor(7, 10).toFixed(2), '1.97');
+});
+
+test('chessboard grains double and add up exactly', () => {
+  assert.deepEqual(m.grains(1), { here: 1n, total: 1n });
+  assert.equal(m.grains(64).total, 18446744073709551615n);
+  assert.equal(m.grains(20).here, m.grains(19).total + 1n);
+});
+
+test('a moving clock slows down', () => {
+  assert.equal(m.gamma(0), 1);
+  assert.equal(m.gamma(.87).toFixed(1), '2.0');
+});
+
+test('selection favours whichever moth is hidden', () => {
+  assert.ok(m.nextDarkShare(.1, true) > .1);
+  assert.ok(m.nextDarkShare(.9, false) < .9);
+  assert.equal(m.nextDarkShare(0, true), 0);
+});
+
+test('the cost of a choice is the single best thing given up', () => {
+  assert.deepEqual(m.costOf([600, 1000, 800, 200], 0), { cost: 1000, index: 1 });
+  assert.deepEqual(m.costOf([600, 1000, 800, 200], 1), { cost: 800, index: 2 });
+});
+
+test('the hidden 2-4-6 rule is simply ascending numbers', () => {
+  assert.equal(m.fitsRule([2, 4, 6]), true);
+  assert.equal(m.fitsRule([1, 2, 50]), true);
+  assert.equal(m.fitsRule([6, 4, 2]), false);
+  assert.equal(m.fitsRule([3, 3, 4]), false);
+});
+
+test('an outbreak spares the vaccinated, spreads freely without vaccines and dies out with many', () => {
+  const run = share => { let sum = 0; for (let s = 1; s <= 20; s++) sum += m.outbreak(20, 14, share, 15, s).at(-1).size; return sum / 20; };
+  assert.ok(run(0) > 270, 'nearly everyone catches it');
+  assert.ok(run(.95) < 12, 'only a few catch it');
+  const { immune } = m.outbreak(20, 14, .8, 15, 3), waves = m.outbreak(20, 14, .8, 15, 3);
+  assert.ok([...waves.at(-1)].every(i => !waves.immune.has(i)));
+  assert.equal(immune.size, 224);
+});
+
+test('quick feedback settles, delayed strong feedback swings', () => {
+  const swing = xs => Math.max(...xs.slice(-20)) - Math.min(...xs.slice(-20));
+  assert.ok(swing(m.shower(0, 3)) < 1);
+  assert.ok(swing(m.shower(6, 5)) > 10);
+  assert.equal(m.showerVerdict(m.shower(0, 3)), 'calm');
+  assert.equal(m.showerVerdict(m.shower(6, 5)), 'wild');
+  assert.ok(m.shower(8, 10).every(t => t >= 8 && t <= 70), 'water stays liquid');
+});

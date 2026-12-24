@@ -1,0 +1,32 @@
+/* Which question to ask next. Keeps repeats fresh, so the answer is recalled and not recognised by its wording. */
+import { shuffle, ideaLevel } from './core.js';
+
+const stems = text => text.toLowerCase().split(/[^\p{L}]+/u).filter(w => w.length > 4).map(w => w.slice(0, 5));
+const pick = (list, seed) => shuffle(list, seed)[0];
+
+/* "Which idea is this about?" The clue must not contain the name. Needs four ideas already met. */
+export function whichIdea(idea, ideas, met, seed) {
+  const name = stems(idea.short), clean = t => !name.some(s => t.toLowerCase().includes(s));
+  const clues = [idea.key, ...idea.pts].filter(t => t && t.length > 25 && clean(t));
+  const others = shuffle(met.filter(id => id !== idea.id && ideas[id]), seed + idea.id).slice(0, 3);
+  if (!clues.length || others.length < 3) return null;
+  const clue = pick(clues, seed);
+  return { q: `Про що це? «${clue.replace(/[.]$/, '')}»`, o: [idea.short, ...others.map(id => ideas[id].short)], w: idea.pts.find(p => p !== clue) };
+}
+
+export function questionPool(idea, ideas, met) {
+  const names = [1, 2].map(k => whichIdea(idea, ideas, met, `${idea.id}${k}`)).filter(Boolean);
+  const seen = new Set();
+  return [...idea.r, ...(idea.hunt ?? [idea.q]), ...names].filter(q => !seen.has(q.q) && seen.add(q.q));
+}
+export function reviewQuestion(idea, n, ideas, met) {
+  const pool = questionPool(idea, ideas, met);
+  return pool[n % pool.length];
+}
+
+/* Free practice: different ideas, the shakiest ones first. */
+export function mix(state, ideas, count, seed) {
+  const met = Object.keys(state.ideas).filter(id => ideas[id]), order = shuffle(met, seed);
+  return order.map((id, i) => [ideaLevel(state.ideas[id]) + i / order.length, id]).sort((a, b) => a[0] - b[0]).slice(0, count)
+    .map(([, id]) => ({ id, q: pick(questionPool(ideas[id], ideas, met), seed + id) }));
+}
