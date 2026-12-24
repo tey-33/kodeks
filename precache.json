@@ -1,5 +1,5 @@
 {
- "version": "cd10eccf292b",
+ "version": "a709d1138a94",
  "files": [
   "./",
   "style.css",
@@ -46,6 +46,7 @@
   "content/d30.js",
   "content/deep.js",
   "content/index.js",
+  "content/numbers.js",
   "content/spheres.js",
   "content/timeline.js",
   "fonts/sans-400-cyrillic.woff2",

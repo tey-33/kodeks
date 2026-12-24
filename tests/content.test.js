@@ -116,3 +116,8 @@ test('every day has a deeper note with a title, two paragraphs and a source', ()
   assert.deepEqual(Object.keys(deep).map(Number), days.map(d => d.n));
   assert.deepEqual(each(d => { const x = deep[d.n]; return x.t && x.p.length === 2 && x.src?.[1].startsWith('https://') ? [] : ['deep']; }), []);
 });
+
+test('screens use proper apostrophes too', () => {
+  for (const f of ['js/app.js', 'js/figures.js', 'js/voice.js', 'js/pad.js', 'js/wheel.js', 'index.html', 'content/numbers.js', 'content/timeline.js'])
+    assert.deepEqual(readFileSync(new URL(f, root), 'utf8').match(/[а-яіїєґ]\\?['ʼ][а-яіїєґ]+/gi) ?? [], [], f);
+});

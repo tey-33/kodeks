@@ -42,3 +42,11 @@ export function eventsToSort(timeline, done, count, seed) {
 }
 export const yearLabel = ([y, , , x]) => x?.l ?? String(y);
 export const gapBefore = (from, to) => (to - from >= 40 ? to - from : 0);
+
+/* Anchor numbers. state.numbers[id] counts good guesses in a row; 0 means the last one was far off. */
+export const answerNumber = (state, id, ok) =>
+  ({ ...state, numbers: { ...state.numbers, [id]: ok ? Math.min(99, (state.numbers?.[id] ?? 0) + 1) : 0 } });
+export function nextNumbers(state, numbers, count, seed) {
+  const turn = x => { const n = state.numbers?.[x.id]; return n === 0 ? -1 : n ?? 0; }; // missed, new, then the least known
+  return shuffle(numbers, seed).sort((a, b) => turn(a) - turn(b)).slice(0, count);
+}

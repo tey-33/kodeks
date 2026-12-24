@@ -11,7 +11,7 @@ const utc = key => { const [y, m, d] = key.split('-').map(Number); return Date.U
 export const addDays = (key, n) => new Date(utc(key) + n * 864e5).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 
-export const newState = today => ({ v: 1, started: today, ideas: {}, days: {}, active: [], run: null, mode: null, backup: null });
+export const newState = today => ({ v: 1, started: today, ideas: {}, days: {}, active: [], run: null, mode: null, backup: null, numbers: {} });
 
 export const ideaLevel = idea => Math.min(LEVELS.length - 1, idea.s);
 
@@ -117,6 +117,7 @@ export function importState(text) {
   return {
     v: 1, started: s.started, ideas, days, active: [...new Set(s.active)], run,
     mode: ['home', 'metro'].includes(s.mode) ? s.mode : null, backup: isDay(s.backup) ? s.backup : null,
+    numbers: Object.fromEntries(Object.entries(s.numbers ?? {}).filter(([id, n]) => /^\w+$/.test(id) && isInt(n, 0, 99))),
   };
 }
 

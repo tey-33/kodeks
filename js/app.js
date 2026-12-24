@@ -2,7 +2,8 @@ import * as c from './core.js';
 import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
 import { figures } from './figures.js';
 import { wheel } from './wheel.js';
-import { reviewQuestion, mix, eventsToSort, gapBefore, yearLabel } from './practice.js';
+import { reviewQuestion, mix, eventsToSort, gapBefore, yearLabel, nextNumbers, answerNumber } from './practice.js';
+import numbers from '../content/numbers.js';
 import timeline from '../content/timeline.js';
 import { listenButton, stop as hushVoice } from './voice.js';
 import { hush } from './audio.js';
@@ -160,7 +161,7 @@ const games = {
     next('Моя відповідь', () => {
       const j = c.judgeEstimate(val(), g.v); input.disabled = true;
       const head = { exact: 'Майже точно', close: 'Дуже близько', order: 'Порядок поруч', far: 'Далеко, і це цікаво' }[j];
-      verdict($('.after', root), j !== 'far', `Насправді ${g.approx ?? 'приблизно'} ${fmt(g.v)} ${g.u}. ${g.w}`, head); done();
+      verdict($('.after', root), j !== 'far', `Насправді ${g.approx ?? 'приблизно'} ${fmt(g.v)} ${g.u}. ${g.w}`, head); done(j);
     });
   },
   order(root, g, seed, done) {
@@ -249,7 +250,7 @@ function step(d, i) {
     game: () => games[d.game.k](root, d.game, `${d.n}game`, () => on()),
     boss: () => explain(root, d.boss.q, d.boss.pts, (got, total) => {
       root.innerHTML = '<div class="after"></div>';
-      verdict($('.after', root), got / total >= .5, `${d.boss.w}`, `Зв'язків знайдено: ${got} з ${total}`); on('Швидкі питання');
+      verdict($('.after', root), got / total >= .5, `${d.boss.w}`, `Зв’язків знайдено: ${got} з ${total}`); on('Швидкі питання');
     }),
     quick: () => ask(d.boss.quick[k]),
     explain: () => metro() ? chain(root, d.a.say, d.a.pts, `${d.n}chain`, () => on())
@@ -273,7 +274,7 @@ function finishDay(root, d) {
   const links = (d.link ?? []).filter(([id]) => S.ideas[id]);
   root.innerHTML = `<h2>${first ? `День ${d.n} у кодексі` : `День ${d.n} повторено`}</h2>
     ${wheel(S, spheres, sphereOf, chords(), { fresh: d.n, still: true })}
-    ${links.length ? `<section><h3>З чим це пов'язано</h3>${links.map(([id, t]) => `<p><strong>${esc(ideas[id].short)}.</strong> ${md(t)}</p>`).join('')}</section>` : ''}
+    ${links.length ? `<section><h3>З чим це пов’язано</h3>${links.map(([id, t]) => `<p><strong>${esc(ideas[id].short)}.</strong> ${md(t)}</p>`).join('')}</section>` : ''}
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
     <section><h3>Ще три хвилини?</h3><p>${deepLink(d.n)}</p></section>
     <section><h3>Було цікаво?</h3><div class="rate">${[['3', 'Дуже'], ['2', 'Нормально'], ['1', 'Нудно']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${S.days[d.n].rating === +v}">${t}</button>`).join('')}</div>
@@ -327,18 +328,19 @@ function home() {
       <div class="modes" role="group" aria-label="Де ти зараз"><button data-m="home" aria-pressed="${S.mode !== 'metro'}">Вдома</button><button data-m="metro" aria-pressed="${S.mode === 'metro'}">У метро</button></div>
       <a class="go" href="#/day/${d.n}">${started ? 'Продовжити' : 'Почати, 15–20 хв'}</a>
       ${due > 2 * REVIEW_LIMIT ? `<div class="note"><strong>Накопичилося ${plural(due, 'повторення', 'повторення', 'повторень')}.</strong> Нове зачекає: сьогодні корисніше <a href="#/quick">лише повторити</a>.</div>` : due ? '<a class="text-btn" style="display:block;text-align:center" href="#/quick">Важкий день? Лише повторення, 3 хв</a>' : ''}`;
-  else if (nd.status === 'tomorrow') main = `<h1>На сьогодні все</h1><p class="soft">Завтра: ${esc(d.a.short)}. Паузи між днями роблять половину роботи: пам'ять закріплюється, коли встигаєш трохи забути.</p>
+  else if (nd.status === 'tomorrow') main = `<h1>На сьогодні все</h1><p class="soft">Завтра: ${esc(d.a.short)}. Паузи між днями роблять половину роботи: пам’ять закріплюється, коли встигаєш трохи забути.</p>
       ${due ? '<a class="go" href="#/quick">Повторити ще трохи</a>' : ''}<a class="text-btn" style="display:block;text-align:center" href="#/day/${d.n}">Хочу наступний день уже зараз</a>`;
   else main = `<h1>Місяць пройдено</h1><p class="soft">Тепер головне не розгубити. Ідеї повертатимуться дедалі рідше.</p>${due ? '<a class="go" href="#/quick">Повторити</a>' : '<p>На сьогодні повторень немає.</p>'}`;
   show(`<main class="page">${wheel(S, spheres, sphereOf, chords(), {})}
     <div class="today">${main}</div>
-    ${!known ? '<p class="small soft">Коло – це 18 сфер. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам\'яті, і гаснуть, коли забувається.</p>' : ''}
+    ${!known ? '<p class="small soft">Коло – це 18 сфер. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>' : ''}
     ${weekEnd ? '<div class="note"><strong>Тиждень позаду.</strong> <a href="#/summary">Подивися, що лишилося в голові</a>.</div>' : ''}
     ${c.needsBackup(S, today()) ? '<div class="note"><strong>Збережи копію прогресу.</strong> Він живе лише на цьому пристрої. <a href="#/settings">Зберегти файл</a>.</div>' : ''}
     <div class="week" aria-label="Останні сім днів">${c.lastWeek(S, today()).map(x => `<i class="${x.on ? 'on' : ''}" title="${x.day}">${+x.day.slice(8)}</i>`).join('')}</div>
     <nav class="nav"><a href="#/codex">Кодекс <span>${plural(Object.keys(S.days).length, 'сторінка', 'сторінки', 'сторінок')}</span></a>
       ${known >= 4 ? `<a href="#/mix">Мікс <span>${plural(Math.min(MIX, known), 'питання', 'питання', 'питань')} з пройденого</span></a>` : ''}
       ${known ? `<a href="#/time">Стрічка часу <span>${plural(timeline.filter(e => doneDays().has(e[2])).length, 'подія', 'події', 'подій')}</span></a>` : ''}
+      <a href="#/numbers">Опорні числа <span>${Object.keys(S.numbers ?? {}).length ? `${Object.keys(S.numbers).length} з ${numbers.length}` : 'гра на масштаб'}</span></a>
       <a href="#/summary">Що лишилося в голові <span>${plural(known, 'ідея', 'ідеї', 'ідей')}</span></a>
       <a href="#/settings">Копія та офлайн <span class="offline"></span></a></nav></main>`);
   $$('.modes button').forEach(b => b.onclick = () => { save({ ...S, mode: b.dataset.m }); $$('.modes button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -389,6 +391,21 @@ function timePage() {
     ${eventsToSort(timeline, done, 5, 's') ? '<a class="go" href="#/order">Розставити події за часом</a>' : ''}
     <ol class="time">${list.map((e, i) => { const gap = i && gapBefore(list[i - 1][0], e[0]); return `${gap ? `<li class="gap">близько ${Math.round(gap / 10) * 10} років</li>` : ''}<li><b>${esc(yearLabel(e))}</b><span><a href="#/codex/${e[2]}">${md(e[1])}</a>${e[3]?.u ? `<small>${esc(e[3].u)}</small>` : ''}</span></li>`; }).join('')}</ol></main>`);
 }
+const NUMBERS = 5;
+function numbersPage() {
+  const known = numbers.filter(x => S.numbers?.[x.id] !== undefined);
+  show(`<main class="page">${back()}<h1>Опорні числа</h1><p>Хто знає кілька десятків чисел напам’ять, той може прикинути майже будь-яке інше й почути, коли в новинах щось не сходиться.</p>
+    <a class="go" href="#/guess">${known.length ? 'Ще п’ять чисел' : 'Вгадати перші п’ять'}</a>
+    ${known.length ? `<ul class="time numbers">${known.map(x => `<li><b>${big(x.v)}<small>${esc(x.u)}</small></b><span>${md(x.q)}<small>${md(x.w)}</small></span></li>`).join('')}</ul>` : ''}
+    ${known.length < numbers.length ? `<p class="small soft">Попереду ще ${plural(numbers.length - known.length, 'число', 'числа', 'чисел')}.</p>` : ''}</main>`);
+}
+function guessPage() {
+  run ??= { list: nextNumbers(S, numbers, NUMBERS, String(Date.now())), at: 0 };
+  if (run.at === run.list.length) { run = null; return void (location.hash = '#/numbers'); }
+  const x = run.list[run.at], root = frame(run.at, run.list.length, `Опорні числа, ${sphereName[x.s]}`);
+  $('.bar .mode').remove(); $('.bar .x').onclick = () => { location.hash = '#/numbers'; };
+  games.est(root, x, '', j => { save(c.markActive(answerNumber(S, x.id, j === 'exact' || j === 'close'), today())); run.at++; next(run.at < run.list.length ? 'Далі' : 'До списку чисел', guessPage); });
+}
 function orderPage() {
   const seed = String(Date.now()), list = eventsToSort(timeline, doneDays(), 5, seed);
   if (!list) return void (location.hash = '#/time');
@@ -403,7 +420,7 @@ function spherePage(id) {
   if (!sphereName[id]) return void (location.hash = '#/');
   const all = Object.keys(ideas).filter(k => sphereOf[k] === id), mine = all.filter(k => S.ideas[k]), lv = c.sphereLevels(S, sphereOf)[id];
   show(`<main class="page">${back()}<h1>${cap(sphereName[id])}</h1>
-    <p class="soft">${mine.length ? `Рівень: ${c.LEVELS[lv.level]}. Він рахується з того, що ти пам'ятаєш зараз.` : 'Ця сфера ще попереду.'}</p>
+    <p class="soft">${mine.length ? `Рівень: ${c.LEVELS[lv.level]}. Він рахується з того, що ти пам’ятаєш зараз.` : 'Ця сфера ще попереду.'}</p>
     ${mine.length ? `<ul class="list">${mine.map(ideaRow).join('')}</ul>` : ''}
     ${all.length > mine.length ? `<p class="small soft">Ще ${plural(all.length - mine.length, 'ідея', 'ідеї', 'ідей')} цього місяця.</p>` : ''}</main>`);
 }
@@ -411,7 +428,7 @@ function summary() {
   const ids = Object.keys(S.ideas).filter(id => ideas[id]), by = lv => ids.filter(id => c.ideaLevel(S.ideas[id]) === lv);
   const liked = days.filter(d => S.days[d.n]?.rating === 3), dull = days.filter(d => S.days[d.n]?.rating === 1);
   show(`<main class="page">${back()}<h1>Що лишилося в голові</h1>
-    ${ids.length ? [3, 2, 1, 0].filter(lv => by(lv).length).map(lv => `<section><h3>${cap(c.LEVELS[lv])}: ${by(lv).length}</h3><ul class="list">${by(lv).map(ideaRow).join('')}</ul></section>`).join('') : '<p>Поки порожньо. Пройди перший день, і тут з\'являться твої ідеї.</p>'}
+    ${ids.length ? [3, 2, 1, 0].filter(lv => by(lv).length).map(lv => `<section><h3>${cap(c.LEVELS[lv])}: ${by(lv).length}</h3><ul class="list">${by(lv).map(ideaRow).join('')}</ul></section>`).join('') : '<p>Поки порожньо. Пройди перший день, і тут з’являться твої ідеї.</p>'}
     ${liked.length ? `<section><h3>Найцікавіше</h3><p>${liked.map(d => esc(d.a.short)).join(', ')}.</p></section>` : ''}
     ${dull.length ? `<section><h3>Було нудно</h3><p>${dull.map(d => esc(d.a.short)).join(', ')}. Ці теми варто переробити.</p></section>` : ''}</main>`);
 }
@@ -430,7 +447,7 @@ function settings() {
       <label class="alt" style="margin-top:10px;cursor:pointer">Відновити з файлу<input class="visually-hidden import" type="file" accept="application/json,.json"></label></section>
     <section><h3>Без інтернету</h3><p class="off">Перевіряю…</p></section>
     <section><h3>Малюнки та шрифти</h3><p>Картини, фото й шрифти вільні. <a href="#/credits">Автори та ліцензії</a>.</p></section>
-    <section><h3>Режими</h3><p>«Вдома»: пояснюєш уголос, малюєш, міряєш, пробуєш. «У метро»: усе мовчки, однією рукою, замість розповіді збираєш думки по порядку. Перемкнути можна будь-коли, місце в уроці зберігається.</p><p>На комп'ютері відповідай клавішами 1–4, а Enter веде далі.</p></section></main>`);
+    <section><h3>Режими</h3><p>«Вдома»: пояснюєш уголос, малюєш, міряєш, пробуєш. «У метро»: усе мовчки, однією рукою, замість розповіді збираєш думки по порядку. Перемкнути можна будь-коли, місце в уроці зберігається.</p><p>На комп’ютері відповідай клавішами 1–4, а Enter веде далі.</p></section></main>`);
   offlineReady().then(ok => { const el = $('.off'); if (el) el.textContent = ok ? 'Усе завантажено: уроки й картинки працюють у тунелі та в літаку.' : 'Ще завантажується. Побудь тут хвилину з інтернетом або відкрий застосунок ще раз.'; });
   $('.export').onclick = async () => {
     const file = new File([c.exportState(S)], `kodeks-${today()}.json`, { type: 'application/json' });
@@ -461,7 +478,7 @@ function install() {
   show(`<main class="page"><h1>Спершу додай на екран «Додому»</h1>
     <p>Safari може стерти прогрес сайту, яким не користувалися сім днів. Застосунок з екрана «Додому» зберігає його окремо й працює без інтернету.</p>
     <ol class="steps"><li><span>1</span>Торкнися кнопки «Поділитися» у Safari.</li><li><span>2</span>Вибери «На початковий екран» або «Додати на екран «Додому»».</li><li><span>3</span>Відкрий «Кодекс» з іконки. Перший раз – з інтернетом, щоб усе завантажилося.</li></ol>
-    <button class="text-btn">Лише подивитися тут, без збереження на довго</button></main>`);
+    <button class="text-btn">Лише подивитися тут, прогрес може зникнути</button></main>`);
   $('.text-btn').onclick = () => { sessionStorage.setItem('peek', '1'); render(); };
 }
 
@@ -484,6 +501,8 @@ function render() {
   if (page === 'mix') return practice();
   if (page === 'time') return timePage();
   if (page === 'order') return orderPage();
+  if (page === 'numbers') return numbersPage();
+  if (page === 'guess') return guessPage();
   home();
 }
 let quick = null;
