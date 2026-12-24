@@ -7,7 +7,10 @@ export const stop = () => { synth?.cancel(); };
 export function listenButton(anchor, texts) {
   if (!synth) return;
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn listen', textContent: 'Слухати', hidden: !voice() });
-  if (b.hidden) synth.addEventListener?.('voiceschanged', () => { b.hidden = !voice(); }, { once: true });
+  if (b.hidden) { // phones load voices late, and some never announce it
+    const look = () => { b.hidden = !voice(); };
+    synth.addEventListener?.('voiceschanged', look, { once: true }); setTimeout(look, 600); setTimeout(look, 2500);
+  }
   let on = false;
   const reset = () => { on = false; b.textContent = 'Слухати'; };
   b.onclick = () => {

@@ -4,11 +4,13 @@ import { shuffle, ideaLevel } from './core.js';
 const stems = text => text.toLowerCase().split(/[^\p{L}]+/u).filter(w => w.length > 4).map(w => w.slice(0, 5));
 const pick = (list, seed) => shuffle(list, seed)[0];
 
-/* "Which idea is this about?" The clue must not contain the name. Needs four ideas already met. */
+/* "Which idea is this about?" The clue must not contain the name. Needs three other ideas already met,
+   not counting the twin from the same day: the clue could fit both. */
 export function whichIdea(idea, ideas, met, seed) {
   const name = stems(idea.short), clean = t => !name.some(s => t.toLowerCase().includes(s));
   const clues = [idea.key, ...idea.pts].filter(t => t && t.length > 25 && clean(t));
-  const others = shuffle(met.filter(id => id !== idea.id && ideas[id]), seed + idea.id).slice(0, 3);
+  const ids = Object.keys(ideas), twin = ids[ids.indexOf(idea.id) ^ 1]; // ideas come in pairs, two a day
+  const others = shuffle(met.filter(id => id !== idea.id && id !== twin && ideas[id]), seed + idea.id).slice(0, 3);
   if (!clues.length || others.length < 3) return null;
   const clue = pick(clues, seed);
   return { q: `Про що це? «${clue.replace(/[.]$/, '')}»`, o: [idea.short, ...others.map(id => ideas[id].short)], w: idea.pts.find(p => p !== clue) };
