@@ -1,5 +1,5 @@
 import * as c from './core.js';
-import { days, ideas, sphereOf, credits, spheres } from '../content/index.js';
+import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
 import { figures } from './figures.js';
 import { wheel } from './wheel.js';
 import { reviewQuestion, mix } from './practice.js';
@@ -53,6 +53,7 @@ function credit(id) {
 const pic = ([id, text]) => `<figure class="pic"><button class="zoom" data-zoom="${id}" aria-label="Збільшити зображення"><img src="${imgSrc(id)}" alt="${esc(text)}" width="${credits[id].w}" height="${credits[id].h}"></button><figcaption>${md(text)} <span>Зображення: ${credit(id)}</span></figcaption></figure>`;
 const met = () => Object.keys(S.ideas).filter(id => ideas[id]);
 const dayOf = Object.fromEntries(days.flatMap(d => [[d.a.id, d.n], [d.b.id, d.n]]));
+const deepQ = id => (days[dayOf[id] - 1].a.id === id && S.days[dayOf[id]]?.deep ? deep[dayOf[id]].q : null);
 const figBox = id => (id ? `<div class="fig" data-fig="${id}"></div>` : '');
 const mountFigs = () => $$('[data-fig]').forEach(el => figures[el.dataset.fig]?.(el));
 const levelMark = lv => `<span class="lv" aria-hidden="true">${c.LEVELS.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -213,7 +214,7 @@ function reviews(session, then) {
       next('Далі', () => reviews(session, then));
     });
   } else {
-    const q = reviewQuestion(idea, st.n, ideas, met());
+    const q = reviewQuestion(idea, st.n, ideas, met(), deepQ(id));
     choice(root, q, id + st.n + today(), ok => {
       $('.after', root).insertAdjacentHTML('beforeend', `<p class="small">${finish(ok)}</p>`);
       next('Далі', () => reviews(session, then));
@@ -273,6 +274,7 @@ function finishDay(root, d) {
     ${wheel(S, spheres, sphereOf, chords(), { fresh: d.n, still: true })}
     ${links.length ? `<section><h3>З чим це пов'язано</h3>${links.map(([id, t]) => `<p><strong>${esc(ideas[id].short)}.</strong> ${md(t)}</p>`).join('')}</section>` : ''}
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
+    <section><h3>Ще три хвилини?</h3><p>${deepLink(d.n)}</p></section>
     <section><h3>Було цікаво?</h3><div class="rate">${[['3', 'Дуже'], ['2', 'Нормально'], ['1', 'Нудно']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${S.days[d.n].rating === +v}">${t}</button>`).join('')}</div>
     <p class="soft small">Завтра повернуться «${esc(d.a.short)}» і «${esc(d.b.short)}», уже з іншими питаннями.</p></section>`;
   $$('.rate button').forEach(b => b.onclick = () => {
@@ -285,7 +287,7 @@ function finishDay(root, d) {
 /* ---------- free practice ---------- */
 let run = null;
 function practice() {
-  run ??= { list: mix(S, ideas, MIX, String(Date.now())), at: 0, right: 0, missed: [] };
+  run ??= { list: mix(S, ideas, MIX, String(Date.now()), deepQ), at: 0, right: 0, missed: [] };
   if (!run.list.length) { run = null; location.hash = '#/'; return; }
   if (run.at === run.list.length) {
     const { right, missed, list } = run; run = null;
@@ -349,7 +351,7 @@ function codex() {
   show(`<main class="page">${back()}<h1>Кодекс</h1><p class="soft">Кожен пройдений день стає сторінкою, яку можна перечитати.</p>
     <label class="find">Знайти <input type="search" enterkeyhint="search" autocomplete="off"></label><p class="none" hidden>Такого в кодексі немає. Спробуй коротше слово.</p>
     <ol class="list">${days.map(d => `<li data-n="${d.n}">${S.days[d.n] ? `<a href="#/codex/${d.n}">` : '<div class="row locked">'}<span class="num">${d.n}</span><span><strong>${esc(d.a.short)}</strong><br><span class="small soft">${sphereName[d.a.s]}; ${esc(d.b.short)}, ${sphereName[d.b.s]}</span></span>${S.days[d.n] ? '</a>' : '</div>'}</li>`).join('')}</ol></main>`);
-  const text = Object.fromEntries(days.map(d => [d.n, [d.a, d.b].flatMap(x => [x.short, x.t, sphereName[x.s], x.key ?? '', ...(S.days[d.n] ? [...(x.idea ?? x.p), ...(x.ex?.p ?? [])] : [])]).join(' ').toLowerCase().replace(/[*_]/g, '')]));
+  const text = Object.fromEntries(days.map(d => [d.n, [d.a, d.b].flatMap(x => [x.short, x.t, sphereName[x.s], x.key ?? '', ...(S.days[d.n] ? [...(x.idea ?? x.p), ...(x.ex?.p ?? [])] : [])]).concat(S.days[d.n] ? [deep[d.n].t, ...deep[d.n].p] : []).join(' ').toLowerCase().replace(/[*_]/g, '')]));
   $('.find input').oninput = e => {
     const words = e.target.value.toLowerCase().trim().split(/\s+/); let n = 0;
     $$('.list li').forEach(li => { li.hidden = !words.every(w => text[li.dataset.n].includes(w)); n += !li.hidden; });
@@ -364,9 +366,19 @@ function codexPage(n) {
     <section><h3>${md(a.ex.t)}</h3>${a.ex.pic ? pic(a.ex.pic) : ''}${paras(a.ex.p)}</section>
     <section><h3>${md(b.t)}</h3>${b.pic ? pic(b.pic) : ''}${paras(b.p)}${figBox(b.fig)}</section>
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
+    <section><h3>Глибше</h3><p>${deepLink(n)}</p></section>
     <section><h3>Джерела</h3><ul class="sources">${d.src.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></section>
     <a class="alt" href="#/day/${n}">Пройти ще раз</a></main>`);
   mountFigs(); listen(app, [...a.idea, a.key, ...a.ex.p]);
+}
+const deepLink = n => `<a href="#/deep/${n}">${md(deep[n].t)}</a>${S.days[n]?.deep ? ' <span class="small soft">прочитано</span>' : ''}`;
+function deepPage(n) {
+  const x = deep[n]; if (!x || !S.days[n]) return void (location.hash = '#/codex');
+  show(`<main class="page">${back(`#/codex/${n}`, days[n - 1].a.short)}<h1>${md(x.t)}</h1>${paras(x.p.slice(0, 1))}${figBox(x.fig)}${paras(x.p.slice(1))}
+    <section class="check-deep"></section>
+    <p class="small soft">Джерело: <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></p></main>`);
+  mountFigs(); listen(app, x.p);
+  choice($('.check-deep'), x.q, `deep${n}`, () => { save(c.markActive(c.markDeep(S, n), today())); });
 }
 function spherePage(id) {
   if (!sphereName[id]) return void (location.hash = '#/');
@@ -445,6 +457,7 @@ function render() {
   }
   if (page === 'quick') { if (!S.mode) save({ ...S, mode: 'home' }); return reviews(quick ??= { left: REVIEW_LIMIT, done: 0 }, () => { const n = quick.done; quick = null; location.hash = '#/'; if (n) toast(`Повторено ${plural(n, 'ідею', 'ідеї', 'ідей')}.`); }); }
   if (page === 'codex') return arg ? codexPage(+arg) : codex();
+  if (page === 'deep') return deepPage(+arg);
   if (page === 'sphere') return spherePage(arg);
   if (page === 'summary') return summary();
   if (page === 'settings') return settings();

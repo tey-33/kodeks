@@ -14,19 +14,20 @@ export function whichIdea(idea, ideas, met, seed) {
   return { q: `Про що це? «${clue.replace(/[.]$/, '')}»`, o: [idea.short, ...others.map(id => ideas[id].short)], w: idea.pts.find(p => p !== clue) };
 }
 
-export function questionPool(idea, ideas, met) {
+/* `extra` is the question of a deeper note, once that note has been read. */
+export function questionPool(idea, ideas, met, extra) {
   const names = [1, 2].map(k => whichIdea(idea, ideas, met, `${idea.id}${k}`)).filter(Boolean);
   const seen = new Set();
-  return [...idea.r, ...(idea.hunt ?? [idea.q]), ...names].filter(q => !seen.has(q.q) && seen.add(q.q));
+  return [...idea.r, ...(extra ? [extra] : []), ...(idea.hunt ?? [idea.q]), ...names].filter(q => !seen.has(q.q) && seen.add(q.q));
 }
-export function reviewQuestion(idea, n, ideas, met) {
-  const pool = questionPool(idea, ideas, met);
+export function reviewQuestion(idea, n, ideas, met, extra) {
+  const pool = questionPool(idea, ideas, met, extra);
   return pool[n % pool.length];
 }
 
 /* Free practice: different ideas, the shakiest ones first. */
-export function mix(state, ideas, count, seed) {
+export function mix(state, ideas, count, seed, extraOf = () => null) {
   const met = Object.keys(state.ideas).filter(id => ideas[id]), order = shuffle(met, seed);
   return order.map((id, i) => [ideaLevel(state.ideas[id]) + i / order.length, id]).sort((a, b) => a[0] - b[0]).slice(0, count)
-    .map(([, id]) => ({ id, q: pick(questionPool(ideas[id], ideas, met), seed + id) }));
+    .map(([, id]) => ({ id, q: pick(questionPool(ideas[id], ideas, met, extraOf(id)), seed + id) }));
 }

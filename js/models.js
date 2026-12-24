@@ -68,3 +68,19 @@ export function showerVerdict(temp) {
   const end = temp.slice(-20), swing = Math.max(...end) - Math.min(...end);
   return swing > 6 ? 'wild' : swing > 1.5 || Math.abs(end.at(-1) - GOAL) > 1.5 ? 'slow' : 'calm';
 }
+
+/* Monty Hall: three doors, one car, and a host who knows. `first` is 1 when the first pick was right. */
+export const montyWins = (change, first) => change !== !!first;
+export const montyOpens = (car, pick, seed) => { const free = [0, 1, 2].filter(d => d !== car && d !== pick); return free[seed % free.length]; };
+export function montyMany(games, seed) {
+  const rnd = random(seed); let stay = 0;
+  for (let i = 0; i < games; i++) stay += Math.floor(rnd() * 3) === Math.floor(rnd() * 3);
+  return { stay, change: games - stay };
+}
+export function sharedBirthday(people) {
+  let none = 1; for (let i = 0; i < people; i++) none *= (365 - i) / 365;
+  return 1 - none;
+}
+/* true = cooperate */
+export const titForTat = history => history.length ? history.at(-1) : true;
+export const payoff = (me, other) => me ? (other ? 3 : 0) : (other ? 5 : 1);

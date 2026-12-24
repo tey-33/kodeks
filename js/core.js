@@ -61,9 +61,12 @@ export function nextDay(state, total, today) {
 }
 
 export function completeDay(state, n, today, rating) {
-  const done = state.days[n]?.done ?? today;
-  return { ...state, run: null, days: { ...state.days, [n]: { done, rating } } };
+  const old = state.days[n];
+  return { ...state, run: null, days: { ...state.days, [n]: { ...old, done: old?.done ?? today, rating } } };
 }
+// The optional deeper note of a finished day has been read.
+export const markDeep = (state, n) =>
+  state.days[n] ? { ...state, days: { ...state.days, [n]: { ...state.days[n], deep: true } } } : state;
 
 export const saveRun = (state, run) => ({ ...state, run });
 
@@ -107,7 +110,7 @@ export function importState(text) {
   }
   for (const [n, x] of Object.entries(s.days)) {
     if (!/^\d+$/.test(n) || !isDay(x?.done)) bad();
-    days[n] = { done: x.done, rating: isInt(x.rating, 1, 3) ? x.rating : null };
+    days[n] = { done: x.done, rating: isInt(x.rating, 1, 3) ? x.rating : null, ...(x.deep === true && { deep: true }) };
   }
   if (!s.active.every(isDay)) bad();
   const run = isInt(s.run?.day, 1, 999) && isInt(s.run.step, 0, 99) ? { day: s.run.day, step: s.run.step } : null;

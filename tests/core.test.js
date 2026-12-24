@@ -195,3 +195,12 @@ test('saved place in a day survives and is cleared when the day is finished', ()
   s = c.completeDay(s, 1, D, 2);
   assert.equal(s.run, null);
 });
+
+test('a deeper note is remembered with its day, through a rating and through a backup file', () => {
+  let s = c.completeDay(c.newState('2026-01-01'), 3, '2026-01-01', null);
+  s = c.completeDay(c.markDeep(s, 3), 3, '2026-01-02', 2);
+  assert.equal(s.days[3].deep, true); assert.equal(s.days[3].rating, 2);
+  assert.equal(c.importState(c.exportState(s)).days[3].deep, true);
+  assert.equal(c.markDeep(s, 9), s, 'a day that is not finished cannot have one');
+  assert.ok(!('deep' in c.importState(c.exportState(c.completeDay(c.newState('2026-01-01'), 1, '2026-01-01', null))).days[1]));
+});

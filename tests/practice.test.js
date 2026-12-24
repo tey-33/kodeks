@@ -49,3 +49,11 @@ test('a miss outside the schedule brings the idea back tomorrow without lowering
   assert.equal(bringForward(s, 'a', '2026-01-12').ideas.a.due, '2026-01-12');
   assert.equal(bringForward(s, 'nope', '2026-01-06'), s);
 });
+test('a question from a deeper note joins the repeats of its idea', () => {
+  const extra = { q: 'Глибше?', o: ['1', '2', '3', '4'], w: '-' }, g = ideas.gothic;
+  assert.ok(!questionPool(g, ideas, all).includes(extra));
+  assert.equal(reviewQuestion(g, 3, ideas, all, extra), extra, 'right after the questions written for review');
+  let s = learnIdea(newState('2026-01-01'), 'gothic', '2026-01-01');
+  const asked = Array.from({ length: 60 }, (_, i) => mix(s, ideas, 1, 's' + i, () => extra)[0].q);
+  assert.ok(asked.includes(extra));
+});

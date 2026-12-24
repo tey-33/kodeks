@@ -351,4 +351,42 @@ function rhythm(el) {
   load(2);
 }
 
-export const figures = { arch, cube, moths, light, choice, hero, moon, bayes, ship, ropes, chords, persp, crispr, inflation, clock, wason, chess, herd, star, trolley, thermo, rhythm };
+/* ---------- deeper notes: four more to play with ---------- */
+function contrast(el) {
+  el.innerHTML = svg(320, 150, 'Два однакові квадрати на різному тлі', '<defs><linearGradient id="cg"><stop offset="0" stop-color="#1c1c1c"/><stop offset="1" stop-color="#f2f2f2"/></linearGradient></defs><rect class="bg" width="320" height="150" rx="6" fill="url(#cg)" style="transition:opacity .6s"/><rect class="br" x="80" y="52" width="160" height="46" fill="#828282" opacity="0" style="transition:opacity .6s"/><rect x="46" y="44" width="62" height="62" fill="#828282"/><rect x="212" y="44" width="62" height="62" fill="#828282"/>') + buttons(['Дивитися на тлі', 'Прибрати тло', 'З’єднати містком'], 0) + out;
+  const show = i => { el.querySelector('.bg').style.opacity = i === 1 ? 0 : 1; el.querySelector('.br').style.opacity = i === 2 ? 1 : 0; tell(el, ['Котрий квадрат світліший?', 'Однакові. Змінилося лише тло.', 'Місток того самого сірого. Око сперечається, а фарба одна.'][i]); };
+  onPick(el, show); show(0);
+}
+function monty(el) {
+  let car, pick, open, seed = 1, stage; const tally = { stay: [0, 0], change: [0, 0] };
+  const draw = () => {
+    el.innerHTML = svg(320, 150, 'Троє дверей', [0, 1, 2].map(d => { const x = 12 + d * 104, seen = d === open || stage === 2; return `<g data-d="${d}" style="cursor:${stage === 0 ? 'pointer' : 'default'}"><rect class="${seen ? 'i-wash' : 'i-chalk'}" x="${x}" y="8" width="88" height="134" rx="4" stroke="var(--${d === pick ? 'red' : 'ink'})" stroke-width="${d === pick ? 5 : 2}"/>${seen ? text(x + 44, 80, d === car ? 'авто' : 'коза', `${mid} font-size="20" ${d === car ? 'font-weight="700"' : ''}`) : `<circle class="i-ink" cx="${x + 74}" cy="78" r="4"/>${text(x + 44, 80, d + 1, `${mid} font-size="30"`)}`}</g>`; }).join(''))
+      + (stage === 0 ? buttons(['Двері 1', 'Двері 2', 'Двері 3'], null) : stage === 1 ? buttons(['Лишаюся', 'Міняю'], null) : buttons(['Ще раз', 'Зіграти 1000 разів'], null)) + out;
+    const score = k => `${tally[k][0]} з ${tally[k][1]}`;
+    tell(el, stage === 0 ? 'За одними дверима авто, за двома кози. Вибирай.' : stage === 1 ? `Ведучий <strong>знає</strong>, де авто, і відчинив двері ${open + 1}: коза. Лишишся чи зміниш вибір?` : `${tally.last ? '<strong>Авто твоє.</strong>' : '<strong>Коза.</strong>'} Хто лишався, виграв ${score('stay')}; хто міняв, виграв ${score('change')}.`);
+    if (stage === 0) { el.querySelectorAll('[data-d]').forEach(g => { g.onclick = () => choose(+g.dataset.d); }); onPick(el, choose); }
+    if (stage === 1) onPick(el, i => { const k = i ? 'change' : 'stay', win = m.montyWins(!!i, car === pick ? 1 : 0); if (i) pick = [0, 1, 2].find(d => d !== pick && d !== open); tally[k][0] += win; tally[k][1]++; tally.last = win; stage = 2; draw(); });
+    if (stage === 2) onPick(el, i => { if (!i) return start(); const r = m.montyMany(1000, ++seed * 97); tell(el, `Тисяча ігор: якщо завжди лишатися, ${r.stay} авто. Якщо завжди міняти, <strong>${r.change}</strong>. Перший вибір хибний двічі з трьох разів, і тоді ведучий сам показує, де авто.`); });
+  };
+  const choose = d => { pick = d; open = m.montyOpens(car, pick, Math.floor(Math.random() * 2)); stage = 1; draw(); };
+  const start = () => { car = Math.floor(Math.random() * 3); pick = open = -1; stage = 0; draw(); };
+  start();
+}
+function birthday(el) {
+  el.innerHTML = svg(320, 60, 'Ймовірність спільного дня народження', '<rect class="i-wash" y="14" width="320" height="26" rx="4"/><rect class="b i-redf" y="14" height="26" rx="4"/><path class="i-line" d="M160 8v38"/>' + text(160, 58, 'половина', mid)) + slider('n', 'Людей у кімнаті:', 2, 80, 10, 1, '') + out;
+  onSlide(el, () => { const n = val(el, 'n'), p = m.sharedBirthday(n); el.querySelector('.b').setAttribute('width', (320 * p).toFixed(1)); tell(el, `Двоє мають спільний день народження з імовірністю <strong>${num(p * 100, p > .99 ? 2 : 0)}%</strong>. Пар у кімнаті вже ${n * (n - 1) / 2}, і кожна – окремий шанс.`); });
+}
+function dilemma(el) {
+  const ROUNDS = 6; let mine = [], his = [], me = 0, he = 0;
+  const draw = () => {
+    const over = mine.length === ROUNDS, mark = x => `<b style="color:var(--${x ? 'ok' : 'red'})">${x ? 'мовчить' : 'здає'}</b>`;
+    el.innerHTML = `<p>Вас із напарником допитують окремо, ${ROUNDS} разів поспіль. Обидва мовчать: по 3 очки. Обидва здають: по 1. Хтось один здав: йому 5, а тому, хто мовчав, 0.</p>` + (over ? buttons(['Зіграти ще'], null) : buttons(['Мовчати', 'Здати напарника'], null)) + out
+      + `<ol class="sources">${mine.map((x, i) => `<li>Ти: ${mark(x).replace('мовчить', 'мовчиш').replace('здає', 'здаєш')}. Напарник ${mark(his[i])}.</li>`).join('')}</ol>`;
+    const together = mine.filter((x, i) => x && his[i]).length;
+    tell(el, !mine.length ? 'Він почує твоє рішення лише після раунду.' : `Рахунок: ти ${me}, напарник ${he}.${over ? ` ${together >= 5 ? '<strong>Обидва виграли більше, ніж дала б зрада.</strong>' : me > he ? '<strong>Ти попереду. Але якби обидва мовчали, було б по 18.</strong>' : 'Найбільше на двох дає мовчання: по 18.'} Його правило просте: почни по-доброму, далі повторюй за іншим.` : ''}`);
+    onPick(el, i => { if (over) { mine = []; his = []; me = he = 0; } else { const h = m.titForTat(mine), x = i === 0; me += m.payoff(x, h); he += m.payoff(h, x); mine.push(x); his.push(h); } draw(); });
+  };
+  draw();
+}
+
+export const figures = { arch, cube, moths, light, choice, hero, moon, bayes, ship, ropes, chords, persp, crispr, inflation, clock, wason, chess, herd, star, trolley, thermo, rhythm, contrast, monty, birthday, dilemma };

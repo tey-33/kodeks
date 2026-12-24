@@ -1,6 +1,7 @@
 // Lessons are plain data. To add a day: create dNN.js next to the others, import it here, run `npm test`.
 import spheres from './spheres.js';
 import credits from './credits.js';
+import deep from './deep.js';
 import d01 from './d01.js';
 import d02 from './d02.js';
 import d03 from './d03.js';
@@ -32,7 +33,7 @@ import d28 from './d28.js';
 import d29 from './d29.js';
 import d30 from './d30.js';
 
-export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30, ];
+export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30];
 export const ideas = Object.fromEntries(days.flatMap(d => [d.a, d.b]).map(x => [x.id, x]));
 export const sphereOf = Object.fromEntries(Object.values(ideas).map(x => [x.id, x.s]));
-export { spheres, credits };
+export { spheres, credits, deep };

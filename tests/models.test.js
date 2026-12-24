@@ -68,3 +68,21 @@ test('quick feedback settles, delayed strong feedback swings', () => {
   assert.equal(m.showerVerdict(m.shower(6, 5)), 'wild');
   assert.ok(m.shower(8, 10).every(t => t >= 8 && t <= 70), 'water stays liquid');
 });
+
+test('switching doors wins two times out of three', () => {
+  assert.equal(m.montyWins(true, 1), false, 'the first pick was right, so switching loses');
+  assert.equal(m.montyWins(true, 0), true);
+  assert.equal(m.montyWins(false, 1), true);
+  const { stay, change } = m.montyMany(3000, 5);
+  assert.ok(Math.abs(change / 3000 - 2 / 3) < .03 && Math.abs(stay / 3000 - 1 / 3) < .03);
+});
+test('the host opens a goat door that the player did not pick', () => {
+  for (let car = 0; car < 3; car++) for (let pick = 0; pick < 3; pick++) { const d = m.montyOpens(car, pick, 1); assert.ok(d !== car && d !== pick); }
+});
+test('twenty-three people are enough for an even chance of a shared birthday', () => {
+  assert.ok(m.sharedBirthday(22) < .5); assert.equal(m.sharedBirthday(23).toFixed(3), '0.507'); assert.equal(m.sharedBirthday(1), 0);
+});
+test('tit for tat opens kindly and then copies the last move', () => {
+  assert.equal(m.titForTat([]), true); assert.equal(m.titForTat([true, false]), false); assert.equal(m.titForTat([false, true]), true);
+  assert.deepEqual([m.payoff(true, true), m.payoff(true, false), m.payoff(false, true), m.payoff(false, false)], [3, 0, 5, 1]);
+});

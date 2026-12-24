@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { days, ideas, sphereOf, credits, spheres } from '../content/index.js';
+import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
 import { figures } from '../js/figures.js';
 
 const root = new URL('../', import.meta.url);
@@ -16,6 +16,7 @@ const questions = d => [
   ['b.q', d.b.q],
   ...d.b.r.map((q, i) => ['b.r ' + i, q]),
   ...(d.boss?.quick ?? []).map((q, i) => ['boss ' + i, q]),
+  ['deep', deep[d.n].q],
 ];
 const each = f => days.flatMap(d => (f(d) || []).map(x => `day ${d.n}: ${x}`));
 const strings = x => typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : [];
@@ -95,11 +96,11 @@ test('every picture exists, is light, and is credited', () => {
 });
 
 test('every figure a lesson names is implemented', () => {
-  assert.deepEqual(each(d => [d.a.fig, d.b.fig].filter(f => f && typeof figures[f] !== 'function')), []);
+  assert.deepEqual(each(d => [d.a.fig, d.b.fig, deep[d.n].fig].filter(f => f && typeof figures[f] !== 'function')), []);
 });
 
 test('text has no letters from the wrong alphabet and no typewriter apostrophes', () => {
-  assert.deepEqual(each(d => strings({ ...d, src: null }).flatMap(s => [
+  assert.deepEqual(each(d => strings({ ...d, src: null, deep: { ...deep[d.n], src: null } }).flatMap(s => [
     ...(s.match(/\p{Script=Cyrillic}[a-zA-Z]|[a-zA-Z]\p{Script=Cyrillic}/gu) ?? []),
     ...(s.match(/[ыъэёЫЪЭЁ]/g) ?? []),
     ...(s.match(/[а-яіїєґ]['ʼ][а-яіїєґ]/gi) ?? []),
@@ -109,4 +110,9 @@ test('text has no letters from the wrong alphabet and no typewriter apostrophes'
 
 test('every day offers a line to start a real conversation, ending in a question', () => {
   assert.deepEqual(each(d => typeof d.talk === 'string' && d.talk.length > 40 && /\?[»)]?$/.test(d.talk) ? [] : ['talk']), []);
+});
+
+test('every day has a deeper note with a title, two paragraphs and a source', () => {
+  assert.deepEqual(Object.keys(deep).map(Number), days.map(d => d.n));
+  assert.deepEqual(each(d => { const x = deep[d.n]; return x.t && x.p.length === 2 && x.src?.[1].startsWith('https://') ? [] : ['deep']; }), []);
 });
