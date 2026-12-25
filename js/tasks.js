@@ -60,6 +60,7 @@ export function play(root, t, seed, ui, done) {
     const draw = () => {
       const s = t.steps[at], items = shuffle(s.o, seed + at);
       root.innerHTML = `${at ? `<h2>${md(t.t)}</h2>` : head}<p class="soft">Рішення ${at + 1} з ${t.steps.length}</p>${paras([].concat(s.t))}<div class="opts">${items.map((o, i) => `<button class="opt" data-i="${i}">${md(o[0])}</button>`).join('')}</div><div class="after"></div>`;
+      if (at) ui.rest();
       $$('.opt').forEach(b => { b.onclick = () => {
         const o = items[b.dataset.i], ok = o[2] === 1; right += ok;
         $$('.opt').forEach((x, i) => { x.disabled = true; x.classList.add(items[i][2] === 1 ? 'right' : x === b ? 'wrong' : 'dim'); });
@@ -75,7 +76,7 @@ export function play(root, t, seed, ui, done) {
     const items = shuffle(t.items, seed); let at = 0, right = 0;
     root.innerHTML = `${head}<div class="card"></div><div class="bins">${t.bins.map((b, i) => `<button class="opt" data-i="${i}">${md(b)}</button>`).join('')}</div><div class="after"></div>`;
     const draw = () => {
-      $('.card').innerHTML = `<p class="soft small">${at + 1} з ${items.length}</p><p>${md(items[at][0])}</p>`; $('.after').innerHTML = '';
+      $('.card').innerHTML = `<p class="soft small">${at + 1} з ${items.length}</p><p>${md(items[at][0])}</p>`; $('.after').innerHTML = ''; if (at) ui.rest(); // the last round's button goes away
       $$('.bins .opt').forEach(b => { b.disabled = false; b.classList.remove('right', 'wrong', 'dim'); });
     };
     $$('.bins .opt').forEach(b => { b.onclick = () => {
@@ -88,7 +89,7 @@ export function play(root, t, seed, ui, done) {
     draw(); return;
   }
   if (t.k === 'fermi') {
-    root.innerHTML = `${head}<p class="soft">Не вгадуй відповідь. Розклади її на частини, які можеш уявити.</p><div class="parts">${t.f.map((f, i) => `<label>${md(f.t)} <b data-v="${i}"></b><input class="range" type="range" min="0" max="1000" value="500" data-i="${i}"></label>`).join('')}</div><p class="soft small total">Разом</p><p class="big"></p><div class="after"></div>`;
+    root.innerHTML = `${head}<p class="soft">Не вгадуй відповідь. Розклади її на частини, які можеш уявити.</p><p class="soft small total">Разом</p><p class="big"></p><div class="parts">${t.f.map((f, i) => `<label>${md(f.t)} <b data-v="${i}"></b><input class="range" type="range" min="0" max="1000" value="500" data-i="${i}"></label>`).join('')}</div><div class="after"></div>`;
     const nice = x => { if (x < 1) return +x.toPrecision(1); const p = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); return x < 10 ? Math.round(x * 10) / 10 : Math.round(x / p) * p; };
     const value = i => { const f = t.f[i]; return nice(Math.exp(Math.log(f.min) + Math.log(f.max / f.min) * $(`[data-i="${i}"]`).value / 1000)); };
     const total = () => nice(product(t.f.map((f, i) => [value(i), f.d])));

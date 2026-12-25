@@ -309,7 +309,7 @@ function step(d, i) {
 }
 
 const skipButton = '<button class="text-btn skip" style="display:block;width:100%;text-align:center">Пропустити</button>';
-const ui = { md, paras, verdict, big: x => big(x), say, next: (label, fn) => next(label, fn) };
+const ui = { md, paras, verdict, big: x => big(x), say, next: (label, fn) => next(label, fn), rest: () => setFoot('') };
 const playTask = (root, t, done) => play(root, t, `${t.id}${today()}`, ui, score => { save(c.markActive(keepBest(S, t.id, score), today())); done(score); });
 
 function finishDay(root, d) {
@@ -380,7 +380,7 @@ function home() {
   else main = `<h1>Усі ${path.length} днів пройдено</h1><p class="soft">Тепер головне не розгубити. Ідеї повертатимуться дедалі рідше.</p>${due ? '<a class="go" href="#/quick">Повторити</a>' : '<p>На сьогодні повторень немає.</p>'}`;
   show(`<main class="page">${wheel(S, spheres, sphereOf, chords(), {})}
     <div class="today">${main}</div>
-    ${!known ? '<p class="small soft">Коло – це ${spheres.length} сфери. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>' : ''}
+    ${!known ? `<p class="small soft">Коло – це ${plural(spheres.length, 'сфера', 'сфери', 'сфер')}. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>` : ''}
     ${weekEnd ? '<div class="note"><strong>Тиждень позаду.</strong> <a href="#/summary">Подивися, що лишилося в голові</a>.</div>' : ''}
     ${link?.problem && link.problem !== 'offline' ? `<div class="note"><strong>Прогрес не зберігається на GitHub.</strong> ${PROBLEM[link.problem]} <a href="#/sync">Виправити</a>.</div>`
       : !copied() && c.needsBackup(S, today()) ? '<div class="note"><strong>Збережи копію прогресу.</strong> Він живе лише на цьому пристрої. <a href="#/settings">Зберегти файл</a> або <a href="#/sync">увімкнути GitHub</a>.</div>' : ''}
