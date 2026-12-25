@@ -8,6 +8,8 @@ import timeline from '../content/timeline.js';
 import { listenButton, stop as hushVoice } from './voice.js';
 import { hush } from './audio.js';
 import { pad } from './pad.js';
+import { merge } from './merge.js';
+import { sync, check, pathOf } from './sync.js';
 
 const KEY = 'kodeks', REVIEW_LIMIT = 8, MIX = 10;
 const app = document.getElementById('app');
@@ -21,7 +23,8 @@ function load() {
   if (raw) try { return c.importState(raw); } catch { localStorage.setItem(KEY + '-broken', raw); }
   return c.newState(today());
 }
-function save(next) {
+function save(next) { keep({ ...next, at: Date.now() }); syncSoon(); }
+function keep(next) {
   S = next;
   try { localStorage.setItem(KEY, c.exportState(S)); }
   catch { toast('Не вдалося зберегти прогрес: на телефоні немає місця.'); }
@@ -61,6 +64,41 @@ const mountFigs = () => $$('[data-fig]').forEach(el => figures[el.dataset.fig]?.
 const levelMark = lv => `<span class="lv" aria-hidden="true">${c.LEVELS.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many}`; };
 const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- progress in a private GitHub repository ---------- */
+const LINK = KEY + '-sync', PROBLEM = {
+  offline: 'Немає зв’язку з GitHub. Прогрес поки на пристрої, відправлю пізніше.',
+  key: 'Ключ не діє: він закінчився, видалений або вставлений не повністю.',
+  denied: 'Ключ не дає записувати. Йому потрібен дозвіл Contents: Read and write.',
+  missing: 'Не бачу такого репозиторію. Перевір назву й те, чи вибрано його для ключа.',
+  public: 'Цей репозиторій відкритий для всіх. Зроби його приватним і спробуй ще раз.',
+  wide: 'Потрібен ключ, що починається з github_pat_. Інші відкривають увесь акаунт.',
+  broken: 'Файл прогресу на GitHub пошкоджений, тому я його не чіпаю. Видали його в репозиторії, і я запишу новий.',
+  busy: 'Інший пристрій саме зберігає прогрес. Спробую ще раз за хвилину.',
+};
+let link = null, syncing = false, waiting = false, syncTimer = null;
+try { link = JSON.parse(localStorage.getItem(LINK)); } catch { /* not linked */ }
+const keepLink = x => { link = x; if (x) localStorage.setItem(LINK, JSON.stringify(x)); else localStorage.removeItem(LINK); };
+function syncSoon() {
+  if (!link) return;
+  waiting = true; clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, /^#\/(day|quick|mix|guess)/.test(location.hash) ? 45e3 : 2e3); // one save for a stretch of work, not one per answer
+}
+async function syncNow() {
+  if (!link || syncing) return;
+  syncing = true; waiting = false; clearTimeout(syncTimer);
+  const sent = S;
+  try {
+    const got = await sync(link, sent, (...a) => fetch(...a));
+    if (!link) return;
+    keepLink({ ...link, last: Date.now(), problem: null });
+    if (got.changed) { keep(S === sent ? got.state : merge(got.state, S)); if (['', '#/', '#/codex', '#/summary'].includes(location.hash)) render(); }
+    if (S !== sent && !got.changed) waiting = true;
+  } catch (e) { waiting = true; if (link) keepLink({ ...link, problem: PROBLEM[e.code] ? e.code : 'offline' }); }
+  finally { syncing = false; syncStatus(); }
+}
+const syncStatus = () => { const el = $('.sync-state'); if (el && link) el.textContent = link.problem ? PROBLEM[link.problem] : link.last ? `Збережено ${new Date(link.last).toLocaleString('uk', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.` : 'Зберігаю…'; };
+const copied = () => link && !link.problem && Date.now() - (link.last ?? 0) < 7 * 864e5;
 
 /* ---------- a question with options ---------- */
 function choice(root, q, seed, done) {
@@ -335,7 +373,8 @@ function home() {
     <div class="today">${main}</div>
     ${!known ? '<p class="small soft">Коло – це 18 сфер. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>' : ''}
     ${weekEnd ? '<div class="note"><strong>Тиждень позаду.</strong> <a href="#/summary">Подивися, що лишилося в голові</a>.</div>' : ''}
-    ${c.needsBackup(S, today()) ? '<div class="note"><strong>Збережи копію прогресу.</strong> Він живе лише на цьому пристрої. <a href="#/settings">Зберегти файл</a>.</div>' : ''}
+    ${link?.problem && link.problem !== 'offline' ? `<div class="note"><strong>Прогрес не зберігається на GitHub.</strong> ${PROBLEM[link.problem]} <a href="#/sync">Виправити</a>.</div>`
+      : !copied() && c.needsBackup(S, today()) ? '<div class="note"><strong>Збережи копію прогресу.</strong> Він живе лише на цьому пристрої. <a href="#/settings">Зберегти файл</a> або <a href="#/sync">увімкнути GitHub</a>.</div>' : ''}
     <div class="week" aria-label="Останні сім днів">${c.lastWeek(S, today()).map(x => `<i class="${x.on ? 'on' : ''}" title="${x.day}">${+x.day.slice(8)}</i>`).join('')}</div>
     <nav class="nav"><a href="#/codex">Кодекс <span>${plural(Object.keys(S.days).length, 'сторінка', 'сторінки', 'сторінок')}</span></a>
       ${known >= 4 ? `<a href="#/mix">Мікс <span>${plural(Math.min(MIX, known), 'питання', 'питання', 'питань')} з пройденого</span></a>` : ''}
@@ -442,12 +481,14 @@ async function offlineReady() {
 }
 function settings() {
   show(`<main class="page">${back()}<h1>Копія та офлайн</h1>
-    <section><h3>Резервна копія</h3><p>Прогрес зберігається лише на цьому пристрої. Раз на тиждень зберігай файл у «Файли» або надсилай собі.</p>
-      <button class="go export">Зберегти копію</button>
+    <section><h3>Прогрес на GitHub</h3>${link ? '<p class="sync-state"></p><a class="alt" href="#/sync">Керувати</a>' : '<p>Телефон і ноутбук матимуть спільний прогрес, а загублений телефон нічого не зітре.</p><a class="go" href="#/sync">Налаштувати</a>'}</section>
+    <section><h3>Копія у файл</h3><p>${link ? 'Запасний варіант, якщо не хочеш покладатися лише на GitHub.' : 'Поки прогрес зберігається лише на цьому пристрої. Раз на тиждень зберігай файл у «Файли» або надсилай собі.'}</p>
+      <button class="alt export">Зберегти копію</button>
       <label class="alt" style="margin-top:10px;cursor:pointer">Відновити з файлу<input class="visually-hidden import" type="file" accept="application/json,.json"></label></section>
     <section><h3>Без інтернету</h3><p class="off">Перевіряю…</p></section>
     <section><h3>Малюнки та шрифти</h3><p>Картини, фото й шрифти вільні. <a href="#/credits">Автори та ліцензії</a>.</p></section>
     <section><h3>Режими</h3><p>«Вдома»: пояснюєш уголос, малюєш, міряєш, пробуєш. «У метро»: усе мовчки, однією рукою, замість розповіді збираєш думки по порядку. Перемкнути можна будь-коли, місце в уроці зберігається.</p><p>На комп’ютері відповідай клавішами 1–4, а Enter веде далі.</p></section></main>`);
+  syncStatus();
   offlineReady().then(ok => { const el = $('.off'); if (el) el.textContent = ok ? 'Усе завантажено: уроки й картинки працюють у тунелі та в літаку.' : 'Ще завантажується. Побудь тут хвилину з інтернетом або відкрий застосунок ще раз.'; });
   $('.export').onclick = async () => {
     const file = new File([c.exportState(S)], `kodeks-${today()}.json`, { type: 'application/json' });
@@ -464,6 +505,33 @@ function settings() {
       if (Object.keys(S.ideas).length && !confirm(`Замінити поточний прогрес копією? У файлі ${plural(Object.keys(s.days).length, 'день', 'дні', 'днів')}, зараз ${plural(Object.keys(S.days).length, 'день', 'дні', 'днів')}.`)) return;
       save(s); toast('Прогрес відновлено.'); location.hash = '#/';
     } catch { toast('Це не файл копії Кодексу або він пошкоджений. Прогрес не змінено.'); }
+  };
+}
+
+function syncPage() {
+  const repo = link?.repo ?? pathOf(location.hostname), name = repo.split('/')[1] ?? 'kodeks-progress';
+  if (link) {
+    show(`<main class="page">${back('#/settings', 'Копія та офлайн')}<h1>Прогрес на GitHub</h1><p class="soft">Репозиторій ${esc(link.repo)}</p><p class="sync-state" role="status"></p>
+      <p>Зберігається саме: після уроку, коли закриваєш застосунок і коли з’являється інтернет. Якщо вчитися на двох пристроях, прогрес об’єднається.</p>
+      <button class="go now">Зберегти зараз</button><button class="text-btn off-link">Вимкнути на цьому пристрої</button></main>`);
+    syncStatus(); $('.now').onclick = async () => { $('.sync-state').textContent = 'Зберігаю…'; await syncNow(); };
+    $('.off-link').onclick = () => { if (!confirm('Прибрати ключ із цього пристрою? Прогрес лишиться і тут, і на GitHub.')) return; keepLink(null); toast('Вимкнено. Сам ключ можна видалити в налаштуваннях GitHub.'); syncPage(); };
+    return;
+  }
+  const to = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
+  show(`<main class="page">${back('#/settings', 'Копія та офлайн')}<h1>Прогрес на GitHub</h1><p>Налаштувати треба один раз на кожному пристрої, це хвилин п’ять. Прогрес лежатиме в приватному репозиторії, його бачиш лише ти.</p>
+    <ol class="todo">
+      <li><h3>Приватний репозиторій</h3><p>${to(`https://github.com/new?name=${name}&visibility=private&description=${encodeURIComponent('Прогрес Кодексу')}`, `Створи репозиторій ${esc(name)}`)}. Перевір, що вибрано Private. Якщо він уже є, іди далі.</p></li>
+      <li><h3>Ключ лише до нього</h3><p>${to(`https://github.com/settings/personal-access-tokens/new?name=Kodeks&description=${encodeURIComponent('Прогрес Кодексу')}&expires_in=366&contents=write`, 'Створи ключ')}. У Repository access вибери Only select repositories, а там ${esc(name)}. Унизу натисни Generate token і скопіюй ключ.</p></li>
+      <li><h3>Вставити сюди</h3><label class="find">Репозиторій <input class="repo" value="${esc(repo)}" placeholder="логін/${esc(name)}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+        <label class="find">Ключ <input class="key-in" type="password" placeholder="github_pat_…" autocomplete="off"></label></li></ol>
+    <p class="sync-problem" role="alert"></p><button class="go on">Увімкнути</button>
+    <p class="small soft">Ключ лишається на цьому пристрої й надсилається тільки на GitHub. Він діє рік і не відкриває інших твоїх репозиторіїв. Нікому його не показуй.</p></main>`);
+  $('.on').onclick = async () => {
+    const cfg = { repo: $('.repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), key: $('.key-in').value.trim() }, b = $('.on'), out = $('.sync-problem');
+    out.textContent = ''; b.disabled = true; b.textContent = 'Перевіряю…';
+    try { await check(cfg, (...a) => fetch(...a)); keepLink(cfg); await syncNow(); syncPage(); if (!link.problem) toast('Готово: прогрес тепер і на GitHub.'); }
+    catch (e) { out.textContent = PROBLEM[e.code] ?? PROBLEM.offline; b.disabled = false; b.textContent = 'Увімкнути'; }
   };
 }
 
@@ -498,6 +566,7 @@ function render() {
   if (page === 'summary') return summary();
   if (page === 'settings') return settings();
   if (page === 'credits') return creditsPage();
+  if (page === 'sync') return syncPage();
   if (page === 'mix') return practice();
   if (page === 'time') return timePage();
   if (page === 'order') return orderPage();
@@ -524,7 +593,10 @@ app.addEventListener('click', e => {
 });
 let shownDay = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== shownDay) { shownDay = today(); if (!location.hash.startsWith('#/day') && !location.hash.startsWith('#/quick')) render(); } });
+addEventListener('online', () => { if (link) syncNow(); });
+document.addEventListener('visibilitychange', () => { if (link && (document.hidden ? waiting : Date.now() - (link.last ?? 0) > 6e4)) syncNow(); });
 render();
+syncNow();
 
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {

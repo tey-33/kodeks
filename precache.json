@@ -1,5 +1,5 @@
 {
- "version": "77bf350338ae",
+ "version": "cdef012a9faa",
  "files": [
   "./",
   "style.css",
@@ -8,9 +8,11 @@
   "js/audio.js",
   "js/core.js",
   "js/figures.js",
+  "js/merge.js",
   "js/models.js",
   "js/pad.js",
   "js/practice.js",
+  "js/sync.js",
   "js/voice.js",
   "js/wheel.js",
   "content/credits.js",
