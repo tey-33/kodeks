@@ -113,3 +113,15 @@ export function lake(each, years = 30) {
   for (let y = 1; y <= years; y++) { const c = Math.min(s, each * 5); s -= c; total += c; s = Math.min(100, s + .5 * s * (1 - s / 100)); if (s < 1) { s = 0; dead ??= y; } stock.push(s); }
   return { stock, total, dead };
 }
+/* Sixty people, two rounds. A score is part skill, which stays, and part luck, which is drawn anew. */
+export function rounds(luck, seed = 4) {
+  const rnd = random(seed), bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  return Array.from({ length: 60 }, () => { const s = bell() * Math.sqrt(1 - luck), score = () => 100 + 15 * (s + bell() * Math.sqrt(luck)); return [score(), score()]; });
+}
+/* A chain of rigid links zigzagging over a given width: pulling only flattens it. */
+export const chain = (width, links = 24, link = 11) => { const dx = width / links, dy = Math.sqrt(Math.max(0, link * link - dx * dx)); return Array.from({ length: links + 1 }, (_, i) => [i * dx, i % 2 ? dy / 2 : -dy / 2]); };
+/* Where one electron lands, from −1 to 1. */
+const FRINGE = 14, sinc = x => (Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x), wide = x => sinc(3.6 * x) ** 2;
+export const darkest = Math.PI / 2 / FRINGE;
+const glow = { two: x => wide(x) * Math.cos(FRINGE * x) ** 2, one: wide, seen: wide };
+export function hit(mode, rnd) { for (;;) { const x = rnd() * 2 - 1; if (rnd() < glow[mode](x)) return x; } }

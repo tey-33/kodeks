@@ -105,4 +105,42 @@ function commons(el) {
   });
 }
 
-export default { hadley, barrier, vote, crack, cantor, mercator, entropy, commons };
+/* ---------- the best fall back ---------- */
+function regression(el) {
+  const Y = v => 100 - (v - 100) * 1.75, avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  el.innerHTML = svg(320, 214, 'Десятка найкращих у першому турі й вона ж у другому', `<path class="i-thin" stroke-dasharray="5 5" d="M20 100H300"/>${text(160, 95, 'середина', mid)}${text(60, 210, 'перший тур', mid)}${text(260, 210, 'другий тур', mid)}<g class="s"></g>`) + slider('l', 'Частка удачі', 0, 100, 50, 10, ' %') + out;
+  onSlide(el, () => {
+    const l = val(el, 'l') / 100, r = m.rounds(l).sort((a, b) => b[0] - a[0]), top = r.slice(0, 10), a = avg(top.map(x => x[0])), b = avg(top.map(x => x[1])), c = v => Math.max(8, Math.min(188, Y(v)));
+    put(el, '.s', r.slice(10).map(x => `<circle class="i-soft" cx="60" cy="${c(x[0])}" r="4"/><circle class="i-soft" cx="260" cy="${c(x[1])}" r="4"/>`).join('') + top.map(x => `<path class="i-red" style="stroke-width:1.5;opacity:.6" d="M60 ${c(x[0])}L260 ${c(x[1])}"/><circle class="i-redf" cx="60" cy="${c(x[0])}" r="5"/><circle class="i-redf" cx="260" cy="${c(x[1])}" r="5"/>`).join(''));
+    tell(el, `Найкраща десятка: було <strong>${num(a, 0)}</strong>, стало <strong>${num(b, 0)}</strong>, а середина – 100. ${l === 0 ? 'Самі вміння: кожен лишився, де був.' : l === 1 ? 'Сама удача: вчорашні переможці нічим не кращі.' : 'Їх ніхто не сварив і не хвалив.'}`);
+  });
+}
+
+/* ---------- chains ---------- */
+function polymer(el) {
+  let kind = 0; const rows = [22, 48, 74, 100];
+  el.innerHTML = svg(320, 124, 'Ланцюги полімеру', '<g class="s"></g>') + buttons(['Не зшиті', 'Зрідка', 'Густо'], 1) + slider('p', 'Тягни', 0, 100, 0, 5, ' %') + out;
+  const draw = () => {
+    const p = val(el, 'p') / 100, w = kind === 2 ? 108 + p * 8 : 108 + p * 150, slip = kind === 0 ? Math.max(0, p - .3) * 110 : 0;
+    const x0 = i => 160 - w / 2 + (kind === 0 ? (i % 2 ? slip : -slip) * .5 : 0), pts = m.chain(w), link = kind === 1 ? [4, 20] : kind === 2 ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [];
+    put(el, '.s', rows.map((y, i) => `<path class="i-line" style="stroke-width:3" d="M${pts.map(q => `${(x0(i) + q[0]).toFixed(1)} ${(y + q[1]).toFixed(1)}`).join('L')}"/>`).join('')
+      + rows.slice(0, 3).map((y, i) => link.map(k => k + (kind === 1 ? i * 3 % 7 : 0)).filter(k => k <= 24).map(k => `<path class="i-red" d="M${x0(i) + pts[k][0]} ${y + pts[k][1]}V${rows[i + 1] + pts[k][1]}"/>`).join('')).join(''));
+    tell(el, [p < .3 ? 'Ланцюги просто сплутані. Тягни дужче.' : 'Ланцюги сповзли один з одного й назад не вернуться. Так тягнеться пакет, а розігрітий він тече.', p < .1 ? 'Кілька містків із сірки. Це гума: потягни.' : p < .9 ? 'Клубки випрямляються, а містки тримають. Відпустиш – усе вернеться.' : 'Ланцюги рівні, далі нікуди. Ось чому гумка раптом стає тугою.', p < .5 ? 'Містків повно. Потягни.' : 'Майже не тягнеться: рухатися нікуди. Це ручка сковороди, її вже не розплавиш.'][kind]);
+  };
+  onPick(el, i => { kind = i; draw(); }); onSlide(el, draw);
+}
+
+/* ---------- two slits ---------- */
+function slits(el) {
+  let mode = 'two'; const N = 3000, names = ['two', 'one', 'seen'], shots = {};
+  for (const k of names) { const r = m.random(9); shots[k] = Array.from({ length: N }, () => [m.hit(k, r), r()]); }
+  el.innerHTML = svg(320, 150, 'Влучання електронів на екрані', '<rect class="i-wash" x="0" y="0" width="320" height="150" rx="6"/><path class="s i-hit"/>') + buttons(['Дві щілини', 'Одна', 'Дві з лічильником'], 0) + slider('n', 'Електронів', 0, 100, 20, 1) + out;
+  const draw = () => {
+    const n = Math.round(10 ** (1 + val(el, 'n') / 100 * Math.log10(N / 10)));
+    el.querySelector('.s').setAttribute('d', shots[mode].slice(0, n).map(([x, y]) => `M${(160 + x * 156).toFixed(1)} ${(6 + y * 138).toFixed(1)}h0`).join(''));
+    tell(el, `Влучило <strong>${num(n, 0)}</strong>, по одному. ${n < 150 ? 'Поки що безлад. Додай ще.' : mode === 'two' ? 'Смуги! Кожен летів сам, а разом вони намалювали хвилю.' : mode === 'one' ? 'Одна широка пляма, смуг немає.' : 'Щілин дві, а смуг немає: лічильник записав, хто де пройшов.'}`);
+  };
+  onPick(el, i => { mode = names[i]; draw(); }); onSlide(el, draw);
+}
+
+export default { hadley, barrier, vote, crack, cantor, mercator, entropy, commons, regression, polymer, slits };

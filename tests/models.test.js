@@ -121,3 +121,17 @@ test('a lake feeds a modest village for ever; a greedy one catches less in the e
   assert.equal(fair.dead, null); assert.ok(fair.stock.at(-1) > 45); assert.ok(greedy.dead > 3 && greedy.dead < 20, greedy.dead);
   assert.ok(greedy.total < fair.total * .7, `${greedy.total} against ${fair.total}`); assert.equal(m.lake(0).total, 0);
 });
+test('the best of the first round fall back in the second, the more so the more luck there is', () => {
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, top = l => { const r = m.rounds(l).sort((a, b) => b[0] - a[0]).slice(0, 10); return [avg(r.map(x => x[0])), avg(r.map(x => x[1]))]; };
+  const [a0, b0] = top(0), [a5, b5] = top(.5), [a1, b1] = top(1);
+  assert.ok(Math.abs(a0 - b0) < 1e-9); assert.ok(a5 - b5 > 6 && b5 > 104, `${a5} ${b5}`); assert.ok(a1 > 118 && Math.abs(b1 - 100) < 8, `${a1} ${b1}`);
+});
+test('a chain keeps its length however far it is pulled', () => {
+  const long = p => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  assert.ok(Math.abs(long(m.chain(60)) - long(m.chain(230))) < 1); assert.ok(Math.abs(m.chain(150).at(-1)[0] - 150) < 1e-9);
+});
+test('two open slits leave dark stripes where one slit, or a watched pair, does not', () => {
+  const near = (mode, x) => { const r = m.random(5); let n = 0; for (let i = 0; i < 4000; i++) if (Math.abs(m.hit(mode, r) - x) < .02) n++; return n; };
+  const dark = m.darkest; assert.ok(near('two', 0) > 100); assert.ok(near('two', dark) < near('two', 0) / 8, near('two', dark));
+  assert.ok(near('one', dark) > near('two', dark) * 5); assert.ok(near('seen', dark) > near('two', dark) * 5);
+});

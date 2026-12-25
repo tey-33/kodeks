@@ -288,6 +288,14 @@ export default {
   "w": 250,
   "h": 170
  },
+ "chem-mendeleev": {
+  "author": "Dmitri Mendeleev",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Mendeleev%27s_1869_periodic_table.png",
+  "w": 732,
+  "h": 900
+ },
  "chem-ozone": {
   "author": "NASA",
   "lic": "суспільне надбання",
@@ -336,6 +344,14 @@ export default {
   "w": 647,
   "h": 900
  },
+ "geo-andreas": {
+  "author": "Ikluft",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kluft-photo-Carrizo-Plain-Nov-2007-Img_0327.jpg",
+  "w": 900,
+  "h": 600
+ },
  "geo-dunes": {
   "author": "Rebecca Kennison",
   "lic": "CC BY 2.5",
@@ -351,6 +367,22 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:Equal_Earth_projection_SW.jpg",
   "w": 900,
   "h": 441
+ },
+ "geo-everest": {
+  "author": "Luca Galuzzi ( Lucag )",
+  "lic": "CC BY-SA 2.5",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Everest_North_Face_toward_Base_Camp_Tibet_Luca_Galuzzi_2006.jpg",
+  "w": 900,
+  "h": 600
+ },
+ "geo-fuji": {
+  "author": "Suicasmo",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+  "w": 900,
+  "h": 440
  },
  "geo-marble": {
   "author": "NASA/Apollo 17 crew; taken by either Harrison Schmitt or Ron Evans",
@@ -375,6 +407,14 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:Gall%E2%80%93Peters_projection_SW.jpg",
   "w": 900,
   "h": 575
+ },
+ "geo-sahara": {
+  "author": "NASA",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Sahara_satellite_hires.jpg",
+  "w": 900,
+  "h": 504
  },
  "geo-winkel": {
   "author": "Strebe",
@@ -455,6 +495,22 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg",
   "w": 900,
   "h": 637
+ },
+ "his-trinity": {
+  "author": "Jack W. Aeby , July 16, 1945, Civilian worker at Los Alamos laboratory, working under…",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Trinity_shot_color.jpg",
+  "w": 783,
+  "h": 900
+ },
+ "his-u2": {
+  "author": "невідомий автор",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Cuba_Missiles_Crisis_U-2_photo.jpg",
+  "w": 900,
+  "h": 765
  },
  "mat-schenectady": {
   "author": "невідомий автор",
@@ -655,6 +711,22 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:The_trireme_Olympias_on_23_February_2019.jpg",
   "w": 900,
   "h": 600
+ },
+ "phy-slit": {
+  "author": "user:Belsazar",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Double-slit_experiment_results_Tonomura_2.jpg",
+  "w": 310,
+  "h": 900
+ },
+ "pol-leviathan": {
+  "author": "Abraham Bosse",
+  "lic": "CC0",
+  "licUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Leviathan_frontispiece_cropped_British_Library.jpg",
+  "w": 564,
+  "h": 900
  },
  "ren-novella": {
   "author": "Armin Kleiner",
