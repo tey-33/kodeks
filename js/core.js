@@ -52,12 +52,17 @@ export function dueIdeas(state, today, limit, sphereOf) {
 export const reviewKind = idea => (idea.s === 2 || (idea.s > 2 && idea.n % 2 === 0) ? 'explain' : 'quiz');
 export const explainPassed = (covered, total) => total > 0 && covered / total >= 0.6;
 
-export function nextDay(state, total, today) {
-  let n = 1;
-  while (state.days[n]) n++;
-  if (n > total) return { n: null, status: 'finished' };
-  const prev = state.days[n - 1];
-  return { n, status: prev && prev.done >= today ? 'tomorrow' : 'open' };
+/* The first month was published as days 1–30. Newer weeks keep their own numbers and are woven in between,
+   so new spheres come early and nobody's finished days change. Weeks stay whole: each ends with a boss. */
+export function weave(total, first, week = 7) {
+  const old = Array.from({ length: first }, (_, i) => i + 1), fresh = Array.from({ length: total - first }, (_, i) => first + 1 + i), out = [];
+  while (old.length || fresh.length) out.push(...old.splice(0, week), ...fresh.splice(0, week));
+  return out;
+}
+export function nextDay(state, path, today) {
+  const n = path.find(x => !state.days[x]);
+  if (!n) return { n: null, status: 'finished' };
+  return { n, status: Object.values(state.days).some(d => d.done >= today) ? 'tomorrow' : 'open' };
 }
 
 export function completeDay(state, n, today, rating) {

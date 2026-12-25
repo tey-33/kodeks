@@ -1,0 +1,108 @@
+/* Interactive figures of the second month. */
+import * as m from './models.js';
+import { svg, slider, buttons, out, text, mid, num, val, put, tell, onSlide, onPick, every, word, still } from './fig.js';
+
+/* ---------- where air rises and sinks ---------- */
+const BELTS = [[10, 'Дощі цілий рік. Амазонія, Конго, Індонезія.'], [20, 'Пів року ллє, пів року сухо: савани й мусони.'], [33, 'Повітря опускається. Сахара, Аравія, Калахарі, Австралія.'], [42, 'Сухе літо, дощова зима. Афіни, Каліфорнія, Чилі.'], [60, 'Дощі потроху цілий рік. Тут і Київ, 50°.'], [72, 'Холодно й похмуро: тайга, а далі тундра.'], [91, 'Повітря знову опускається. Опадів мало, як у пустелі, тільки сніг не тане.']];
+function hadley(el) {
+  const X = l => 14 + l * 3.25, loop = (a, b, up) => { const x1 = X(a) + 10, x2 = X(b) - 10, tip = up ? x1 : x2, foot = up ? x2 : x1;
+    return `<rect class="i-thin" x="${x1}" y="42" width="${x2 - x1}" height="84" rx="20"/><path class="i-line" d="M${tip - 6} 88l6-9 6 9M${foot - 6} 78l6 9 6-9"/>`; };
+  el.innerHTML = svg(320, 190, 'Повітря над екватором, пустелями й полюсом', `<rect class="i-soft" x="14" y="140" width="292" height="12" rx="3"/><g class="s"></g>${loop(0, 30, true)}${loop(30, 60, false)}${loop(60, 90, true)}${[0, 30, 60, 90].map(l => text(X(l), 172, l + '°', mid)).join('')}`) + slider('l', 'Широта', 0, 90, 5, 1, '°') + out;
+  onSlide(el, () => {
+    const l = val(el, 'l'), wet = l < 12 || (l > 44 && l < 70), dry = l >= 20 && l <= 33, x = X(l);
+    const cloud = wet ? `<path class="i-soft" d="M${x - 20} 32a9 9 0 0 1 8-13 13 13 0 0 1 24 2 8 8 0 0 1 2 15H${x - 14}a7 7 0 0 1-6-4z"/><path class="i-line" d="M${x - 10} 112l-4 12M${x + 1} 112l-4 12M${x + 12} 112l-4 12"/>` : dry ? `<circle class="i-redf" cx="${x}" cy="22" r="9"/>` : '';
+    put(el, '.s', `<path class="i-red" d="M${x} 134V158"/><rect class="${dry ? 'i-redf' : wet ? 'i-okf' : 'i-ink'}" x="${x - 9}" y="138" width="18" height="16" rx="3"/>${cloud}`);
+    tell(el, BELTS.find(b => l < b[0])[1]);
+  });
+}
+
+/* ---------- the hill of a reaction ---------- */
+function barrier(el) {
+  let cat = false;
+  el.innerHTML = svg(320, 190, 'Гірка енергії активації', '<g class="s"></g>') + buttons(['Без каталізатора', 'З каталізатором'], 0) + slider('t', 'Температура', 0, 100, 20, 5, ' °C') + out;
+  const draw = () => {
+    const t = val(el, 't') + 273, top = cat ? 78 : 24, hill = y => `M12 110H70C112 110 122 ${y} 158 ${y}S206 156 246 156H308`, fast = Math.min(9, Math.max(1, Math.round((m.rate(50, t) / m.rate(50, 293)) ** .4 * (cat ? 4 : 1.4))));
+    put(el, '.s', `${cat ? `<path class="i-thin" stroke-dasharray="5 5" d="${hill(24)}"/>` : ''}<path class="i-line" d="${hill(top)}"/>${Array.from({ length: 9 }, (_, i) => `<circle class="${i < fast ? 'i-redf' : 'i-soft'}" cx="${18 + (i % 5) * 12}" cy="${i < 5 ? 101 : 89}" r="5"/>`).join('')}${text(250, 146, 'продукти')}${text(12, 130, 'речовини')}<path class="i-red" d="M158 ${top + 6}V108M153 ${top + 13}l5-8 5 8"/>`);
+    const x = m.rate(cat ? 30 : 50, t) / m.rate(50, 293);
+    tell(el, `${x > .97 && x < 1.03 ? 'Це точка відліку: 20 градусів, без каталізатора.' : `Швидкість ×${num(x, x < 10 ? 1 : 0)} проти 20 °C без каталізатора.`} ${cat ? 'Перевал нижчий, а початок і кінець ті самі.' : 'Кожні 10 градусів – приблизно вдвічі.'}`);
+  };
+  onPick(el, i => { cat = i === 1; draw(); }); onSlide(el, draw);
+}
+
+/* ---------- nine friends, three rules ---------- */
+function vote(el) {
+  const ballots = [[4, 'ГОМ'], [3, 'МОГ'], [2, 'ОМГ']], name = { Г: 'гори', М: 'місто', О: 'озеро' };
+  el.innerHTML = svg(320, 170, 'Підсумок голосування', '<g class="s"></g>') + buttons(['Один тур', 'Два тури', 'Кожен проти кожного'], 0) + out;
+  const draw = k => {
+    const r = [m.oneRound, m.twoRounds, m.duels][k](ballots), top = Math.max(...['Г', 'М', 'О'].map(x => r[x] ?? 0)), unit = k === 2 ? 90 : 44;
+    put(el, '.s', ['Г', 'М', 'О'].map((x, i) => { const v = r[x], y = 14 + i * 52, w = (v ?? 0) * unit;
+      return `${text(0, y + 24, name[x])}<rect class="i-wash" x="70" y="${y}" width="220" height="36" rx="4"/>${v ? `<rect class="${v === top ? 'i-redf' : 'i-soft'}" x="70" y="${y}" width="${w}" height="36" rx="4"/>` : ''}${text(Math.min(300, 78 + w), y + 24, v === undefined ? 'вибуло' : String(v), 'font-weight="700"')}`; }).join(''));
+    tell(el, ['Рахуємо лише перші місця. <strong>Перемагають гори</strong>, хоч п’ятеро з дев’яти ставлять їх останніми.', 'Озеро вибуває, його двоє йдуть до міста. <strong>Перемагає місто</strong>, 5 : 4.', 'Рахуємо виграні двобої. Озеро бере гору над горами 5 : 4 і над містом 6 : 3. <strong>Перемагає озеро</strong>, яке в турах вилетіло першим.'][k]);
+  };
+  onPick(el, draw); draw(0);
+}
+
+/* ---------- a crack under load ---------- */
+function crack(el) {
+  let kind = 'glass';
+  el.innerHTML = svg(320, 170, 'Пластина з тріщиною, яку тягнуть угору й униз', '<g class="s"></g>') + buttons(['Скло', 'Сталь'], 0) + slider('c', 'Тріщина', -4, 4, -2, .5) + out;
+  const draw = () => {
+    const a = +(10 ** (val(el, 'c') / 2)).toPrecision(1), r = m.holds(kind, a), len = 14 + (val(el, 'c') + 4) * 14, tip = 90 + len;
+    put(el, '.s', `<rect class="i-soft" x="90" y="30" width="150" height="110" rx="3"/><path d="M90 81L${tip} 85L90 89Z" fill="var(--sheet)"/>${kind === 'steel' && r.bends ? `<circle cx="${tip}" cy="85" r="7" fill="var(--sheet)"/>` : ''}
+      <path class="i-red" d="${[0, 1, 2].map(i => { const s = 9 + i * 9, x = tip + 9 + i * 11; return `M${x} ${85 - s}Q${x + 9} 85 ${x} ${85 + s}`; }).join('')}"/><path class="i-line" d="M120 22V6M115 13l5-8 5 8M210 22V6M205 13l5-8 5 8M120 148v16M115 157l5 8 5-8M210 148v16M205 157l5 8 5-8"/>`);
+    tell(el, `Тріщина ${num(a, 2)} мм. Кожен квадратний сантиметр витримає <strong>${num(+r.load.toPrecision(2))} кг</strong>. ${kind === 'glass' ? 'Тоді скло лусне без попередження.' : r.bends ? 'Тоді сталь почне гнутися, а не тріскати: кінчик тупиться.' : 'Тріщина вже завелика: лусне й сталь.'}`);
+  };
+  onPick(el, i => { kind = i ? 'steel' : 'glass'; draw(); }); onSlide(el, draw);
+}
+
+/* ---------- Cantor's diagonal ---------- */
+function cantor(el) {
+  const rnd = m.random(11), N = 6; let list = Array.from({ length: N }, () => Array.from({ length: N }, () => Math.floor(rnd() * 10)).join('')), step = 0, added = 0;
+  el.innerHTML = `<div class="digits"></div>${buttons(['Далі'], null)}${out}`;
+  const draw = () => {
+    const d = m.diagonal(list);
+    put(el, '.digits', list.map((x, i) => `<p><span>${i + 1}.</span> 0,${[...x].map((ch, j) => (i === j ? `<b>${ch}</b>` : `<i>${ch}</i>`)).join('')}…</p>`).join('') + (step ? `<p class="new"><span>?</span> 0,${[...d].map(ch => `<b>${ch}</b>`).join('')}…</p>` : ''));
+    el.querySelector('.row button').textContent = step ? 'Дописати його в список' : 'Змінити діагональ';
+    tell(el, step ? 'Нове число відрізняється від першого першою цифрою, від другого другою, і так до кінця. Його в списку немає.' : added ? `Дописали вже ${added} ${word(added, 'число', 'числа', 'чисел')}. Список знову «повний»?` : 'Хтось каже, що тут *усі* числа від 0 до 1.'.replace(/\*(.+?)\*/, '<strong>$1</strong>'));
+  };
+  onPick(el, () => { if (step) { list = [m.diagonal(list) , ...list].slice(0, N).map((x, i) => (i ? x : x.slice(0, N))); added++; step = 0; } else step = 1; draw(); });
+  draw();
+}
+
+/* ---------- Mercator's price ---------- */
+function mercator(el) {
+  const y0 = 186, k = 66, Y = l => y0 - m.mercY(l) * k, at = [[8, 'Конго й Амазонія'], [24, 'Сахара й Мумбаї'], [38, 'Афіни й Сан-Франциско'], [47, 'Одеса й Мілан'], [55, 'Київ і Лондон'], [63, 'Гельсінкі й Осло'], [72, 'південь Гренландії'], [90, 'північ Гренландії']];
+  el.innerHTML = svg(320, 206, 'Коло на карті Меркатора', `${[0, 20, 40, 60, 80].map(l => `<path class="i-thin" d="M34 ${Y(l)}H312"/>${text(0, Y(l) + 5, l + '°')}`).join('')}<g class="s"></g>`) + slider('l', 'Широта', 0, 78, 0, 1, '°') + out;
+  onSlide(el, () => {
+    const l = val(el, 'l'), f = m.stretch(l), r = 11;
+    put(el, '.s', `<circle class="i-soft" cx="110" cy="${Y(l)}" r="${r}"/><circle class="i-redf" cx="230" cy="${Y(l)}" r="${r * f}"/>${text(110, y0 + 17, 'на глобусі', mid)}${text(230, y0 + 17, 'на карті', mid)}`);
+    tell(el, `${at.find(a => l < a[0])[1]}: довжини ×${num(f, f < 3 ? 2 : 1)}, а площа <strong>×${num(f * f, f < 3 ? 1 : 0)}</strong>. ${l > 76 ? 'Ще трохи, і коло не влізе. Полюс на цій карті нескінченно далеко.' : ''}`);
+  });
+}
+
+/* ---------- the arrow of time ---------- */
+function entropy(el) {
+  const N = 20, all = Array(N).fill(true), rnd = Math.random; let balls = all, steps = 0;
+  const at = i => [12 + (i % 5) * 28 + (i * 7) % 9, 16 + Math.floor(i / 5) * 21 + (i * 5) % 7], most = m.ways(N, N / 2);
+  el.innerHTML = svg(320, 200, 'Двадцять кульок у коробці з двома половинами', `<rect class="i-wash" x="2" y="2" width="316" height="96" rx="8"/><path class="i-thin" stroke-dasharray="5 5" d="M160 2V98"/><g class="s"></g>`) + buttons(['Струснути', 'Усі ліворуч'], null) + out;
+  const draw = () => {
+    const left = balls.filter(Boolean).length;
+    put(el, '.s', balls.map((b, i) => { const [x, y] = at(i); return `<circle class="${b ? 'i-redf' : 'i-ink'}" cx="${x + (b ? 0 : 160)}" cy="${y}" r="7"/>`; }).join('')
+      + Array.from({ length: N + 1 }, (_, k) => { const h = Math.max(1.5, m.ways(N, k) / most * 66); return `<rect class="${k === left ? 'i-redf' : 'i-soft'}" x="${6 + k * 15}" y="${180 - h}" width="11" height="${h}" rx="2"/>`; }).join('') + text(6 + left * 15 + 5, 197, left, mid));
+    tell(el, `Ліворуч ${left}. Способів так розкластися: <strong>${num(m.ways(N, left), 0)}</strong> з ${num(2 ** N, 0)}. ${steps === 0 ? 'Найрідкісніший лад.' : left === N ? 'Неймовірно, вони повернулися!' : steps > 4 ? `Струшували вже ${steps} ${word(steps, 'раз', 'рази', 'разів')}. Назад вони не збираються, хоч ніхто їм не забороняє.` : ''}`);
+  };
+  onPick(el, i => { if (i) { balls = all; steps = 0; } else { for (let j = 0; j < 14; j++) balls = m.hop(balls, rnd); steps++; } draw(); });
+  draw();
+}
+
+/* ---------- a shared lake ---------- */
+function commons(el) {
+  el.innerHTML = svg(320, 168, 'Риба в озері за тридцять років', `<path class="i-thin" d="M34 10V140H314M34 75H314"/>${text(28, 16, '100', 'text-anchor="end"')}${text(28, 80, '50', 'text-anchor="end"')}${text(34, 160, 'сьогодні')}${text(314, 160, 'через 30 років', 'text-anchor="end"')}<g class="s"></g>`) + slider('c', 'Кожен із п’яти рибалок бере за рік', 0, 6, 2, .5, ' т') + out;
+  onSlide(el, () => {
+    const c = val(el, 'c'), r = m.lake(c), X = i => 34 + i * 280 / 30, Y = v => 140 - v * 1.3;
+    put(el, '.s', `<path class="i-red" d="M${r.stock.map((v, i) => `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('L')}"/>${r.dead ? `<circle class="i-redf" cx="${X(r.dead)}" cy="140" r="6"/>` : ''}`);
+    tell(el, `За 30 років усі разом зловлять <strong>${num(r.total, 0)} т</strong>. ${c === 0 ? 'Озеро повне, а люди голодні.' : r.dead ? `Озеро порожнє на ${r.dead}-й рік. Хотіли більше, а вийшло менше.` : c < 2.5 ? 'Риби вистачає. Може, взяти трохи більше?' : 'Це межа: риба росте найшвидше, коли озеро наполовину повне.'}`);
+  });
+}
+
+export default { hadley, barrier, vote, crack, cantor, mercator, entropy, commons };

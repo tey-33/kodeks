@@ -1,5 +1,7 @@
 import * as c from './core.js';
-import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
+import { days, path, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
+import tasks from '../content/tasks.js';
+import { play, keepBest, nextTask, kindName } from './tasks.js';
 import { figures } from './figures.js';
 import { wheel } from './wheel.js';
 import { reviewQuestion, mix, eventsToSort, gapBefore, yearLabel, nextNumbers, answerNumber } from './practice.js';
@@ -37,6 +39,7 @@ const paras = list => list.map(p => `<p>${md(p)}</p>`).join('');
 const $ = (sel, root = app) => root.querySelector(sel);
 const $$ = (sel, root = app) => [...root.querySelectorAll(sel)];
 const metro = () => S.mode === 'metro';
+const pos = n => path.indexOf(n) + 1; // the place of a day on the way, as the reader counts
 const say = text => { document.getElementById('say').textContent = text; };
 let cleanup = null;
 
@@ -82,7 +85,7 @@ const keepLink = x => { link = x; if (x) localStorage.setItem(LINK, JSON.stringi
 function syncSoon() {
   if (!link) return;
   waiting = true; clearTimeout(syncTimer);
-  syncTimer = setTimeout(syncNow, /^#\/(day|quick|mix|guess)/.test(location.hash) ? 45e3 : 2e3); // one save for a stretch of work, not one per answer
+  syncTimer = setTimeout(syncNow, /^#\/(day|quick|mix|guess|task\/)/.test(location.hash) ? 45e3 : 2e3); // one save for a stretch of work, not one per answer
 }
 async function syncNow() {
   if (!link || syncing) return;
@@ -218,8 +221,9 @@ function big(x) {
 }
 
 /* ---------- lesson ---------- */
-const lessonSteps = d => ['guess', 'idea', 'example', ...d.a.hunt.map((_, i) => 'hunt' + i), 'modern', 'modernQ', d.boss ? 'boss' : 'game', ...(d.boss ? d.boss.quick.map((_, i) => 'quick' + i) : []), 'explain', 'task', 'end'];
-const stageName = { guess: 'Вгадай', idea: 'Ідея', example: 'Приклад', hunt: 'Знайди серед схожих', modern: 'Сучасне', modernQ: 'Сучасне', game: 'Гра', boss: 'Бос тижня', quick: 'Бос тижня', explain: 'Поясни', task: 'Спробуй', end: 'Готово' };
+const taskOf = Object.fromEntries(tasks.filter(t => t.d).map(t => [t.d, t]));
+const lessonSteps = d => ['guess', 'idea', 'example', ...d.a.hunt.map((_, i) => 'hunt' + i), 'modern', 'modernQ', d.boss ? 'boss' : 'game', ...(d.boss ? d.boss.quick.map((_, i) => 'quick' + i) : []), ...(taskOf[d.n] ? ['pro'] : []), 'explain', 'task', 'end'];
+const stageName = { guess: 'Вгадай', idea: 'Ідея', example: 'Приклад', hunt: 'Знайди серед схожих', modern: 'Сучасне', modernQ: 'Сучасне', game: 'Гра', boss: 'Бос тижня', quick: 'Бос тижня', pro: 'Виклик', explain: 'Поясни', task: 'Спробуй', end: 'Готово' };
 
 function frame(part, whole, stage) {
   show(`<div class="bar"><button class="x" aria-label="Вийти, місце збережеться">×</button>
@@ -274,7 +278,7 @@ function step(d, i) {
   const names = lessonSteps(d), name = names[i], kind = name.replace(/\d+$/, ''), k = +(name.match(/\d+$/)?.[0] ?? 0);
   session.step = i;
   if (!S.days[d.n]) save(c.markActive(c.saveRun(S, { day: d.n, step: i }), today()));
-  const sphere = ['modern', 'modernQ'].includes(kind) ? d.b.s : kind === 'game' ? d.game.s : ['boss', 'quick', 'end'].includes(kind) ? null : d.a.s;
+  const sphere = ['modern', 'modernQ'].includes(kind) ? d.b.s : kind === 'game' ? d.game.s : kind === 'pro' ? taskOf[d.n].s : ['boss', 'quick', 'end'].includes(kind) ? null : d.a.s;
   const root = frame(i, names.length - 1, `${stageName[kind]}${sphere ? `, ${sphereName[sphere]}` : ''}`);
   const on = (label = 'Далі') => next(label, () => step(d, i + 1));
   const ask = q => choice(root, q, `${d.n}${name}`, () => on());
@@ -291,17 +295,22 @@ function step(d, i) {
       verdict($('.after', root), got / total >= .5, `${d.boss.w}`, `Зв’язків знайдено: ${got} з ${total}`); on('Швидкі питання');
     }),
     quick: () => ask(d.boss.quick[k]),
+    pro: () => { playTask(root, taskOf[d.n], () => on()); $('.foot').insertAdjacentHTML('beforeend', skipButton); $('.foot .skip').onclick = () => step(d, i + 1); },
     explain: () => metro() ? chain(root, d.a.say, d.a.pts, `${d.n}chain`, () => on())
       : explain(root, d.a.say, d.a.pts, (got, total) => {
         root.innerHTML = '<div class="after"></div>';
         const ok = c.explainPassed(got, total);
         verdict($('.after', root), ok, ok ? 'Цю ідею вже можна комусь розповісти.' : 'Нічого страшного: завтра вона повернеться, і стане легше.', `Прозвучало ${got} з ${total}`); on();
       }),
-    task: () => { root.innerHTML = `<h2>${metro() ? 'Просто зараз, у вагоні' : 'Дві хвилини руками'}</h2>${paras([].concat(metro() ? d.metro : d.home))}${metro() && d.draw ? `<p><strong>${md(d.draw)}</strong></p><div class="fig sheet"></div>` : ''}`; if ($('.sheet', root)) pad($('.sheet', root)); on('Зроблено'); setFoot($('.foot').innerHTML + '<button class="text-btn skip" style="display:block;width:100%;text-align:center">Пропустити</button>'); $('.foot .go').onclick = $('.foot .skip').onclick = () => step(d, i + 1); },
+    task: () => { root.innerHTML = `<h2>${metro() ? 'Просто зараз, у вагоні' : 'Дві хвилини руками'}</h2>${paras([].concat(metro() ? d.metro : d.home))}${metro() && d.draw ? `<p><strong>${md(d.draw)}</strong></p><div class="fig sheet"></div>` : ''}`; if ($('.sheet', root)) pad($('.sheet', root)); on('Зроблено'); setFoot($('.foot').innerHTML + skipButton); $('.foot .go').onclick = $('.foot .skip').onclick = () => step(d, i + 1); },
     end: () => finishDay(root, d),
   })[kind]();
   mountFigs();
 }
+
+const skipButton = '<button class="text-btn skip" style="display:block;width:100%;text-align:center">Пропустити</button>';
+const ui = { md, paras, verdict, big: x => big(x), say, next: (label, fn) => next(label, fn) };
+const playTask = (root, t, done) => play(root, t, `${t.id}${today()}`, ui, score => { save(c.markActive(keepBest(S, t.id, score), today())); done(score); });
 
 function finishDay(root, d) {
   const first = !S.days[d.n];
@@ -310,7 +319,7 @@ function finishDay(root, d) {
     save(c.completeDay(s, d.n, today(), null)); session = null;
   }
   const links = (d.link ?? []).filter(([id]) => S.ideas[id]);
-  root.innerHTML = `<h2>${first ? `День ${d.n} у кодексі` : `День ${d.n} повторено`}</h2>
+  root.innerHTML = `<h2>${first ? `День ${pos(d.n)} у кодексі` : `День ${pos(d.n)} повторено`}</h2>
     ${wheel(S, spheres, sphereOf, chords(), { fresh: d.n, still: true })}
     ${links.length ? `<section><h3>З чим це пов’язано</h3>${links.map(([id, t]) => `<p><strong>${esc(ideas[id].short)}.</strong> ${md(t)}</p>`).join('')}</section>` : ''}
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
@@ -357,21 +366,21 @@ function chords() {
 
 /* ---------- pages ---------- */
 function home() {
-  const nd = c.nextDay(S, days.length, today()), d = nd.n && days[nd.n - 1];
+  const nd = c.nextDay(S, path, today()), d = nd.n && days[nd.n - 1];
   const due = c.dueIdeas(S, today(), 99, sphereOf).length, known = Object.keys(S.ideas).length;
   const started = S.run && d && S.run.day === d.n && S.run.step > 0;
-  const weekEnd = nd.status !== 'open' && nd.n && (nd.n - 1) % 7 === 0;
+  const weekEnd = nd.status !== 'open' && nd.n && (pos(nd.n) - 1) % 7 === 0;
   let main;
-  if (nd.status === 'open') main = `<h1>${esc(d.a.short)}</h1><p class="soft">День ${d.n} з ${days.length}: ${sphereName[d.a.s]} та ${sphereName[d.b.s]}${due ? `. Спершу ${plural(Math.min(due, REVIEW_LIMIT), 'повторення', 'повторення', 'повторень')}` : ''}.</p>
+  if (nd.status === 'open') main = `<h1>${esc(d.a.short)}</h1><p class="soft">День ${pos(d.n)} з ${path.length}: ${sphereName[d.a.s]} та ${sphereName[d.b.s]}${due ? `. Спершу ${plural(Math.min(due, REVIEW_LIMIT), 'повторення', 'повторення', 'повторень')}` : ''}.</p>
       <div class="modes" role="group" aria-label="Де ти зараз"><button data-m="home" aria-pressed="${S.mode !== 'metro'}">Вдома</button><button data-m="metro" aria-pressed="${S.mode === 'metro'}">У метро</button></div>
       <a class="go" href="#/day/${d.n}">${started ? 'Продовжити' : 'Почати, 15–20 хв'}</a>
       ${due > 2 * REVIEW_LIMIT ? `<div class="note"><strong>Накопичилося ${plural(due, 'повторення', 'повторення', 'повторень')}.</strong> Нове зачекає: сьогодні корисніше <a href="#/quick">лише повторити</a>.</div>` : due ? '<a class="text-btn" style="display:block;text-align:center" href="#/quick">Важкий день? Лише повторення, 3 хв</a>' : ''}`;
   else if (nd.status === 'tomorrow') main = `<h1>На сьогодні все</h1><p class="soft">Завтра: ${esc(d.a.short)}. Паузи між днями роблять половину роботи: пам’ять закріплюється, коли встигаєш трохи забути.</p>
       ${due ? '<a class="go" href="#/quick">Повторити ще трохи</a>' : ''}<a class="text-btn" style="display:block;text-align:center" href="#/day/${d.n}">Хочу наступний день уже зараз</a>`;
-  else main = `<h1>Місяць пройдено</h1><p class="soft">Тепер головне не розгубити. Ідеї повертатимуться дедалі рідше.</p>${due ? '<a class="go" href="#/quick">Повторити</a>' : '<p>На сьогодні повторень немає.</p>'}`;
+  else main = `<h1>Усі ${path.length} днів пройдено</h1><p class="soft">Тепер головне не розгубити. Ідеї повертатимуться дедалі рідше.</p>${due ? '<a class="go" href="#/quick">Повторити</a>' : '<p>На сьогодні повторень немає.</p>'}`;
   show(`<main class="page">${wheel(S, spheres, sphereOf, chords(), {})}
     <div class="today">${main}</div>
-    ${!known ? '<p class="small soft">Коло – це 18 сфер. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>' : ''}
+    ${!known ? '<p class="small soft">Коло – це ${spheres.length} сфери. Клітинки в секторі зафарбовуються, коли ідея справді тримається в пам’яті, і гаснуть, коли забувається.</p>' : ''}
     ${weekEnd ? '<div class="note"><strong>Тиждень позаду.</strong> <a href="#/summary">Подивися, що лишилося в голові</a>.</div>' : ''}
     ${link?.problem && link.problem !== 'offline' ? `<div class="note"><strong>Прогрес не зберігається на GitHub.</strong> ${PROBLEM[link.problem]} <a href="#/sync">Виправити</a>.</div>`
       : !copied() && c.needsBackup(S, today()) ? '<div class="note"><strong>Збережи копію прогресу.</strong> Він живе лише на цьому пристрої. <a href="#/settings">Зберегти файл</a> або <a href="#/sync">увімкнути GitHub</a>.</div>' : ''}
@@ -379,6 +388,7 @@ function home() {
     <nav class="nav"><a href="#/codex">Кодекс <span>${plural(Object.keys(S.days).length, 'сторінка', 'сторінки', 'сторінок')}</span></a>
       ${known >= 4 ? `<a href="#/mix">Мікс <span>${plural(Math.min(MIX, known), 'питання', 'питання', 'питань')} з пройденого</span></a>` : ''}
       ${known ? `<a href="#/time">Стрічка часу <span>${plural(timeline.filter(e => doneDays().has(e[2])).length, 'подія', 'події', 'подій')}</span></a>` : ''}
+      <a href="#/tasks">Виклики <span>${plural(tasks.filter(t => S.tasks?.[t.id] > 0).length, 'розв’язано', 'розв’язано', 'розв’язано')} з ${tasks.length}</span></a>
       <a href="#/numbers">Опорні числа <span>${Object.keys(S.numbers ?? {}).length ? `${Object.keys(S.numbers).length} з ${numbers.length}` : 'гра на масштаб'}</span></a>
       <a href="#/summary">Що лишилося в голові <span>${plural(known, 'ідея', 'ідеї', 'ідей')}</span></a>
       <a href="#/settings">Копія та офлайн <span class="offline"></span></a></nav></main>`);
@@ -393,7 +403,7 @@ const ideaRow = id => { const st = S.ideas[id], lv = c.ideaLevel(st), gap = c.da
 function codex() {
   show(`<main class="page">${back()}<h1>Кодекс</h1><p class="soft">Кожен пройдений день стає сторінкою, яку можна перечитати.</p>
     <label class="find">Знайти <input type="search" enterkeyhint="search" autocomplete="off"></label><p class="none" hidden>Такого в кодексі немає. Спробуй коротше слово.</p>
-    <ol class="list">${days.map(d => `<li data-n="${d.n}">${S.days[d.n] ? `<a href="#/codex/${d.n}">` : '<div class="row locked">'}<span class="num">${d.n}</span><span><strong>${esc(d.a.short)}</strong><br><span class="small soft">${sphereName[d.a.s]}; ${esc(d.b.short)}, ${sphereName[d.b.s]}</span></span>${S.days[d.n] ? '</a>' : '</div>'}</li>`).join('')}</ol></main>`);
+    <ol class="list">${path.map(n => days[n - 1]).map(d => `<li data-n="${d.n}">${S.days[d.n] ? `<a href="#/codex/${d.n}">` : '<div class="row locked">'}<span class="num">${pos(d.n)}</span><span><strong>${esc(d.a.short)}</strong><br><span class="small soft">${sphereName[d.a.s]}; ${esc(d.b.short)}, ${sphereName[d.b.s]}</span></span>${S.days[d.n] ? '</a>' : '</div>'}</li>`).join('')}</ol></main>`);
   const text = Object.fromEntries(days.map(d => [d.n, [d.a, d.b].flatMap(x => [x.short, x.t, sphereName[x.s], x.key ?? '', ...(S.days[d.n] ? [...(x.idea ?? x.p), ...(x.ex?.p ?? [])] : [])]).concat(S.days[d.n] ? [deep[d.n].t, ...deep[d.n].p] : []).join(' ').toLowerCase().replace(/[*_]/g, '')]));
   $('.find input').oninput = e => {
     const words = e.target.value.toLowerCase().trim().split(/\s+/); let n = 0;
@@ -404,12 +414,13 @@ function codex() {
 function codexPage(n) {
   const d = days[n - 1]; if (!d || !S.days[n]) return void (location.hash = '#/codex');
   const { a, b } = d;
-  show(`<main class="page">${back('#/codex', 'Кодекс')}<h1>${md(a.t)}</h1><p class="soft">День ${n}, ${sphereName[a.s]}</p>
+  show(`<main class="page">${back('#/codex', 'Кодекс')}<h1>${md(a.t)}</h1><p class="soft">День ${pos(n)}, ${sphereName[a.s]}</p>
     ${paras(a.idea)}${figBox(a.fig)}${a.pic ? pic(a.pic) : ''}<p class="key">${md(a.key)}</p>
     <section><h3>${md(a.ex.t)}</h3>${a.ex.pic ? pic(a.ex.pic) : ''}${paras(a.ex.p)}</section>
     <section><h3>${md(b.t)}</h3>${b.pic ? pic(b.pic) : ''}${paras(b.p)}${figBox(b.fig)}</section>
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
     <section><h3>Глибше</h3><p>${deepLink(n)}</p></section>
+    ${taskOf[n] ? `<section><h3>Виклик</h3><p><a href="#/task/${taskOf[n].id}">${md(taskOf[n].t)}</a> <span class="small soft">${taskState(taskOf[n])}</span></p></section>` : ''}
     <section><h3>Джерела</h3><ul class="sources">${d.src.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></section>
     <a class="alt" href="#/day/${n}">Пройти ще раз</a></main>`);
   mountFigs(); listen(app, [...a.idea, a.key, ...a.ex.p]);
@@ -455,13 +466,40 @@ function orderPage() {
     next('Ще п’ять подій', orderPage);
   });
 }
+/* ---------- the bank of harder tasks ---------- */
+const taskState = t => ['спробуй ще', 'розв’язано з підказкою', 'розв’язано'][S.tasks?.[t.id]] ?? kindName[t.k];
+const hard = lv => `<span class="lv" role="img" aria-label="Складність ${lv} з 3">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
+let taskFilter = '';
+function tasksPage() {
+  const fits = t => !taskFilter || (taskFilter === 'life' || taskFilter === 'theory' ? t.use === taskFilter : t.s === taskFilter), draw = () => {
+    const list = tasks.filter(fits);
+    $('.task-list').innerHTML = spheres.filter(s => list.some(t => t.s === s.id)).map(s => `<section><h3>${cap(s.name)}</h3><ul class="list">${list.filter(t => t.s === s.id).map(t => `<li class="idea-row"><p><a href="#/task/${t.id}"><strong>${md(t.t)}</strong></a></p><p class="small soft">${hard(t.lv)}${taskState(t)}</p></li>`).join('')}</ul></section>`).join('');
+    $('.any').href = `#/task/${nextTask(S, list, String(Date.now())).id}`;
+  };
+  const solved = tasks.filter(t => S.tasks?.[t.id] > 0).length;
+  show(`<main class="page">${back()}<h1>Виклики</h1><p>Довші задачі, де треба порахувати, знайти помилку або щось вирішити. Одні стануть у пригоді в житті, інші – чиста теорія. Аркуш, олівець і калькулятор дозволені.</p>
+    <p class="soft">${solved ? `Розв’язано ${solved} з ${tasks.length}.` : `Усього їх ${tasks.length}. Частина трапиться в уроках.`}</p>
+    <a class="go any" href="#/tasks">Дай будь-який</a>
+    <label class="find" style="margin-top:18px">Показати<select><option value="">усі</option><option value="life">прикладні</option><option value="theory">теоретичні</option>${spheres.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></label>
+    <div class="task-list"></div></main>`);
+  $('select').value = taskFilter; $('select').onchange = e => { taskFilter = e.target.value; draw(); }; draw();
+}
+function taskPage(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return void (location.hash = '#/tasks');
+  const root = frame(0, 1, `Виклик, ${sphereName[t.s]}`); $('.bar .mode').remove(); $('.bar .x').onclick = () => { location.hash = '#/tasks'; };
+  playTask(root, t, () => {
+    $('.track i').style.width = '100%'; const to = nextTask(S, tasks, String(Date.now()), t.id);
+    next('Наступний виклик', () => { location.hash = `#/task/${to.id}`; });
+  });
+}
 function spherePage(id) {
   if (!sphereName[id]) return void (location.hash = '#/');
   const all = Object.keys(ideas).filter(k => sphereOf[k] === id), mine = all.filter(k => S.ideas[k]), lv = c.sphereLevels(S, sphereOf)[id];
   show(`<main class="page">${back()}<h1>${cap(sphereName[id])}</h1>
     <p class="soft">${mine.length ? `Рівень: ${c.LEVELS[lv.level]}. Він рахується з того, що ти пам’ятаєш зараз.` : 'Ця сфера ще попереду.'}</p>
     ${mine.length ? `<ul class="list">${mine.map(ideaRow).join('')}</ul>` : ''}
-    ${all.length > mine.length ? `<p class="small soft">Ще ${plural(all.length - mine.length, 'ідея', 'ідеї', 'ідей')} цього місяця.</p>` : ''}</main>`);
+    ${all.length > mine.length ? `<p class="small soft">Ще ${plural(all.length - mine.length, 'ідея', 'ідеї', 'ідей')} попереду.</p>` : ''}
+    ${tasks.some(t => t.s === id) ? `<section><h3>Виклики</h3><ul class="list">${tasks.filter(t => t.s === id).map(t => `<li class="idea-row"><p><a href="#/task/${t.id}"><strong>${md(t.t)}</strong></a></p><p class="small soft">${hard(t.lv)}${taskState(t)}</p></li>`).join('')}</ul></section>` : ''}</main>`);
 }
 function summary() {
   const ids = Object.keys(S.ideas).filter(id => ideas[id]), by = lv => ids.filter(id => c.ideaLevel(S.ideas[id]) === lv);
@@ -555,7 +593,7 @@ function render() {
   const [, page, arg] = location.hash.split('/');
   if (navigator.standalone === false && !sessionStorage.getItem('peek') && !Object.keys(S.ideas).length) return install();
   if (page !== 'day') session = null;
-  if (page === 'day' && days[arg - 1] && (S.days[arg] || c.nextDay(S, days.length, today()).n === +arg)) {
+  if (page === 'day' && days[arg - 1] && (S.days[arg] || c.nextDay(S, path, today()).n === +arg)) {
     if (!S.mode) save({ ...S, mode: 'home' });
     return lesson(+arg);
   }
@@ -571,6 +609,8 @@ function render() {
   if (page === 'time') return timePage();
   if (page === 'order') return orderPage();
   if (page === 'numbers') return numbersPage();
+  if (page === 'tasks') return tasksPage();
+  if (page === 'task') return taskPage(arg);
   if (page === 'guess') return guessPage();
   home();
 }
@@ -580,7 +620,7 @@ app.addEventListener('click', e => { const s = e.target.closest?.('.sector'); if
 app.addEventListener('keydown', e => { const s = e.target.closest?.('.sector'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.hash = `#/sphere/${s.dataset.s}`; } });
 /* On a laptop: 1–4 picks an option, Enter goes on. */
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog') || e.target.closest?.('input, textarea')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog') || e.target.closest?.('input, textarea, select')) return;
   if (/^[1-9]$/.test(e.key)) { const o = $$('.body .opt:not([disabled]):not([data-zoom]), .body .check')[e.key - 1]; if (o) { e.preventDefault(); o.click(); } }
   else if (e.key === 'Enter' && !e.target.closest?.('button, a, .sector')) { const b = $('.foot .go'); if (b) { e.preventDefault(); b.click(); } }
 });

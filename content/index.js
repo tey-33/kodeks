@@ -1,7 +1,9 @@
 // Lessons are plain data. To add a day: create dNN.js next to the others, import it here, run `npm test`.
+import { weave } from '../js/core.js';
 import spheres from './spheres.js';
 import credits from './credits.js';
-import deep from './deep.js';
+import deep1 from './deep.js';
+import deep2 from './deep2.js';
 import d01 from './d01.js';
 import d02 from './d02.js';
 import d03 from './d03.js';
@@ -32,8 +34,25 @@ import d27 from './d27.js';
 import d28 from './d28.js';
 import d29 from './d29.js';
 import d30 from './d30.js';
+import d31 from './d31.js';
+import d32 from './d32.js';
+import d33 from './d33.js';
+import d34 from './d34.js';
+import d35 from './d35.js';
+import d36 from './d36.js';
+import d37 from './d37.js';
+import d38 from './d38.js';
+import d39 from './d39.js';
+import d40 from './d40.js';
+import d41 from './d41.js';
+import d42 from './d42.js';
+import d43 from './d43.js';
+import d44 from './d44.js';
 
-export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30];
+export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30,
+  d31, d32, d33, d34, d35, d36, d37, d38, d39, d40, d41, d42, d43, d44];
+const deep = { ...deep1, ...deep2 };
+export const path = weave(days.length, 30); // the order in which days open
 export const ideas = Object.fromEntries(days.flatMap(d => [d.a, d.b]).map(x => [x.id, x]));
 export const sphereOf = Object.fromEntries(Object.values(ideas).map(x => [x.id, x.s]));
 export { spheres, credits, deep };

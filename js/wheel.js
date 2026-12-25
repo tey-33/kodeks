@@ -8,7 +8,7 @@ function cell(r1, r2, a1, a2) {
   return `M${x1} ${y1}L${x2} ${y2}A${r2} ${r2} 0 0 1 ${x3} ${y3}L${x4} ${y4}A${r1} ${r1} 0 0 0 ${x1} ${y1}Z`;
 }
 
-/* 18 sectors, four rings of memory, and chords for links between spheres already met. */
+/* A sector for each sphere, four rings of memory, and chords for links between spheres already met. */
 export function wheel(state, spheres, sphereOf, chords, { fresh = null, still = false }) {
   const levels = sphereLevels(state, sphereOf), w = 2 * Math.PI / spheres.length, pos = Object.fromEntries(spheres.map((s, i) => [s.id, i * w]));
   const sectors = spheres.map((s, i) => {

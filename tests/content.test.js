@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { days, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
+import { days, path, deep, ideas, sphereOf, credits, spheres } from '../content/index.js';
 import { figures } from '../js/figures.js';
 
 const root = new URL('../', import.meta.url);
@@ -21,8 +21,9 @@ const questions = d => [
 const each = f => days.flatMap(d => (f(d) || []).map(x => `day ${d.n}: ${x}`));
 const strings = x => typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : [];
 
-test('there are 30 days numbered in order', () => {
-  assert.deepEqual(days.map(d => d.n), Array.from({ length: 30 }, (_, i) => i + 1));
+test('days are numbered in order, and each opens exactly once', () => {
+  assert.deepEqual(days.map(d => d.n), Array.from({ length: days.length }, (_, i) => i + 1));
+  assert.deepEqual([...path].sort((a, b) => a - b), days.map(d => d.n));
 });
 
 test('idea ids are unique', () => {
@@ -73,9 +74,12 @@ test('games are playable', () => {
   }), []);
 });
 
-test('links point to ideas from earlier days', () => {
+test('every seventh day on the way is a boss', () => {
+  assert.deepEqual(path.filter((n, i) => i % 7 === 6 && i < 56 && !days[n - 1].boss), []);
+});
+test('links point to ideas met earlier on the way', () => {
   const dayOf = Object.fromEntries(days.flatMap(d => [[d.a.id, d.n], [d.b.id, d.n]]));
-  assert.deepEqual(each(d => d.link.filter(([id]) => !(dayOf[id] < d.n)).map(([id]) => id)), []);
+  assert.deepEqual(each(d => d.link.filter(([id]) => !(path.indexOf(dayOf[id]) >= 0 && path.indexOf(dayOf[id]) < path.indexOf(d.n))).map(([id]) => id)), []);
 });
 
 test('every lesson names https sources', () => {
@@ -118,6 +122,6 @@ test('every day has a deeper note with a title, two paragraphs and a source', ()
 });
 
 test('screens use proper apostrophes too', () => {
-  for (const f of ['js/app.js', 'js/figures.js', 'js/voice.js', 'js/pad.js', 'js/wheel.js', 'index.html', 'content/numbers.js', 'content/timeline.js'])
+  for (const f of ['js/app.js', 'js/figures.js', 'js/voice.js', 'js/pad.js', 'js/wheel.js', 'index.html', 'content/numbers.js', 'content/timeline.js', 'js/figures2.js', 'js/tasks.js', 'js/sync.js'])
     assert.deepEqual(readFileSync(new URL(f, root), 'utf8').match(/[а-яіїєґ]\\?['ʼ][а-яіїєґ]+/gi) ?? [], [], f);
 });

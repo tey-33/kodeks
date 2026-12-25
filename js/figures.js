@@ -1,26 +1,8 @@
 import * as m from './models.js';
 import * as audio from './audio.js';
 
-/* ---------- shared parts ---------- */
-const svg = (w, h, label, inner = '') => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${inner}</svg>`;
-const slider = (id, label, min, max, value, step = 1, unit = null) => `<label>${label}${unit === null ? '' : ` <b class="v" data-v="${id}" data-u="${unit}"></b>`}<input class="range" type="range" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
-const buttons = (names, on = -1) => `<div class="row">${names.map((t, i) => `<button type="button" data-i="${i}" ${on === null ? '' : `aria-pressed="${i === on}"`}>${t}</button>`).join('')}</div>`;
-const out = '<p class="out" aria-live="polite"></p>';
-const text = (x, y, s, attrs = '') => `<text x="${x}" y="${y}" ${attrs}>${s}</text>`;
-const mid = 'text-anchor="middle"';
-const num = (x, d = 0) => x.toLocaleString('uk', { maximumFractionDigits: d });
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const val = (el, k) => +el.querySelector(`[data-k="${k}"]`).value;
-const put = (el, sel, html) => { el.querySelector(sel).innerHTML = html; };
-const tell = (el, html) => put(el, '.out', html);
-const values = el => el.querySelectorAll('[data-v]').forEach(b => { b.textContent = num(val(el, b.dataset.v), 1) + b.dataset.u; });
-const onSlide = (el, draw) => { const both = () => { values(el); draw(); }; el.querySelectorAll('input').forEach(i => { i.oninput = both; }); both(); };
-function onPick(el, fn, row = 0) {
-  const bs = [...el.querySelectorAll('.row')[row].querySelectorAll('button')];
-  bs.forEach((b, i) => { b.onclick = () => { bs.forEach(x => x.hasAttribute('aria-pressed') && x.setAttribute('aria-pressed', x === b)); fn(i, b); }; });
-}
-const every = (el, ms, fn) => { const t = setInterval(() => { if (!el.isConnected || fn() === false) clearInterval(t); }, ms); return () => clearInterval(t); };
-const word = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+import { svg, slider, buttons, out, text, mid, num, still, val, put, tell, values, onSlide, onPick, every, word } from './fig.js';
+import more from './figures2.js';
 
 /* ---------- 1. Gothic vault ---------- */
 function arch(el) {
@@ -389,4 +371,4 @@ function dilemma(el) {
   draw();
 }
 
-export const figures = { arch, cube, moths, light, choice, hero, moon, bayes, ship, ropes, chords, persp, crispr, inflation, clock, wason, chess, herd, star, trolley, thermo, rhythm, contrast, monty, birthday, dilemma };
+export const figures = { arch, cube, moths, light, choice, hero, moon, bayes, ship, ropes, chords, persp, crispr, inflation, clock, wason, chess, herd, star, trolley, thermo, rhythm, contrast, monty, birthday, dilemma, ...more };

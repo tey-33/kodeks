@@ -86,3 +86,38 @@ test('tit for tat opens kindly and then copies the last move', () => {
   assert.equal(m.titForTat([]), true); assert.equal(m.titForTat([true, false]), false); assert.equal(m.titForTat([false, true]), true);
   assert.deepEqual([m.payoff(true, true), m.payoff(true, false), m.payoff(false, true), m.payoff(false, false)], [3, 0, 5, 1]);
 });
+
+/* ---------- second month ---------- */
+test('ten degrees roughly double the rate, and a lower pass multiplies it thousands of times', () => {
+  const x = m.rate(50, 303) / m.rate(50, 293); assert.ok(x > 1.9 && x < 2.1, x);
+  assert.ok(m.rate(30, 293) / m.rate(50, 293) > 3000);
+});
+test('the same nine ballots elect three different winners under three fair rules', () => {
+  const b = [[4, 'ГОМ'], [3, 'МОГ'], [2, 'ОМГ']];
+  assert.deepEqual(m.oneRound(b), { Г: 4, М: 3, О: 2 });
+  assert.deepEqual(m.twoRounds(b), { out: 'О', Г: 4, М: 5 });
+  assert.deepEqual(m.duels(b), { Г: 0, О: 2, М: 1 });
+});
+test('a crack four times longer halves the strength of glass; tough steel bends before it breaks', () => {
+  const g = a => m.holds('glass', a).load; assert.ok(Math.abs(g(1) / g(4) - 2) < 1e-9);
+  assert.equal(m.holds('glass', .1).bends, false); assert.equal(m.holds('steel', 1).bends, true); assert.equal(m.holds('steel', 90).bends, false);
+});
+test('the diagonal number differs from every number in the list', () => {
+  const list = ['141592', '718281', '414213', '732050', '999999', '000000'], d = m.diagonal(list);
+  assert.equal(d.length, 6); list.forEach((x, i) => assert.notEqual(x[i], d[i])); assert.ok(!/[09]/.test(d), 'no endless nines or zeros, which could spell the same number twice');
+});
+test('Mercator doubles lengths at 60 degrees and never reaches the pole', () => {
+  assert.equal(m.stretch(0), 1); assert.ok(Math.abs(m.stretch(60) - 2) < 1e-9);
+  assert.ok(Math.abs(m.mercY(0)) < 1e-9); assert.ok(m.mercY(80) > 2 * m.mercY(50));
+});
+test('balls hopping between two halves settle near the middle, where the ways are many', () => {
+  assert.equal(m.ways(20, 0), 1); assert.equal(m.ways(20, 10), 184756); assert.equal(m.ways(6, 3), 20);
+  const rnd = m.random(3); let s = Array(20).fill(true); for (let i = 0; i < 400; i++) s = m.hop(s, rnd);
+  const left = s.filter(Boolean).length; assert.ok(left > 3 && left < 17, left);
+  assert.equal(m.hop(Array(5).fill(true), () => .99).filter(Boolean).length, 4);
+});
+test('a lake feeds a modest village for ever; a greedy one catches less in the end', () => {
+  const fair = m.lake(2.5), greedy = m.lake(3.5);
+  assert.equal(fair.dead, null); assert.ok(fair.stock.at(-1) > 45); assert.ok(greedy.dead > 3 && greedy.dead < 20, greedy.dead);
+  assert.ok(greedy.total < fair.total * .7, `${greedy.total} against ${fair.total}`); assert.equal(m.lake(0).total, 0);
+});

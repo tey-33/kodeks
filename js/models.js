@@ -84,3 +84,32 @@ export function sharedBirthday(people) {
 /* true = cooperate */
 export const titForTat = history => history.length ? history.at(-1) : true;
 export const payoff = (me, other) => me ? (other ? 3 : 0) : (other ? 5 : 1);
+
+/* ---------- second month ---------- */
+export const rate = (barrier, kelvin) => Math.exp(-barrier * 1000 / (8.314 * kelvin)); // Arrhenius: share of molecules that get over the hill
+/* Ballots: [how many people, their order of preference as letters]. */
+export function oneRound(ballots) { const n = {}; for (const [k, o] of ballots) n[o[0]] = (n[o[0]] ?? 0) + k; return n; }
+export function twoRounds(ballots) {
+  const first = oneRound(ballots), out = Object.keys(first).sort((a, b) => first[a] - first[b])[0], left = Object.keys(first).filter(x => x !== out), n = Object.fromEntries(left.map(x => [x, 0]));
+  for (const [k, o] of ballots) n[[...o].find(x => x !== out)] += k;
+  return { out, ...n };
+}
+export function duels(ballots) {
+  const all = [...ballots[0][1]], wins = Object.fromEntries(all.map(x => [x, 0]));
+  all.forEach((a, i) => all.slice(i + 1).forEach(b => { const forA = ballots.reduce((s, [k, o]) => s + (o.indexOf(a) < o.indexOf(b) ? k : -k), 0); if (forA) wins[forA > 0 ? a : b]++; }));
+  return wins;
+}
+/* Griffith and Irwin: stress at failure = toughness / √(π · crack). A crack in mm, the load in kg per cm². Steel yields first if it can. */
+const METAL = { glass: [.75, Infinity], steel: [100, 300] };
+export function holds(kind, crack) { const [k, yields] = METAL[kind], s = k / Math.sqrt(Math.PI * crack / 1000); return { load: Math.min(s, yields) * 10.2, bends: s > yields }; }
+export const diagonal = list => list.map((x, i) => (x[i] === '5' ? '4' : '5')).join('');
+export const stretch = lat => 1 / Math.cos(lat * Math.PI / 180);
+export const mercY = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+export const ways = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+export const hop = (balls, rnd) => { const i = Math.floor(rnd() * balls.length); return balls.map((b, j) => (j === i ? !b : b)); }; // Ehrenfest's urns
+/* Five people fish in one lake of 100 tonnes that regrows fastest when it is half full. */
+export function lake(each, years = 30) {
+  let s = 100, total = 0, dead = null; const stock = [s];
+  for (let y = 1; y <= years; y++) { const c = Math.min(s, each * 5); s -= c; total += c; s = Math.min(100, s + .5 * s * (1 - s / 100)); if (s < 1) { s = 0; dead ??= y; } stock.push(s); }
+  return { stock, total, dead };
+}

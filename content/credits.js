@@ -137,7 +137,7 @@ export default {
   "h": 600
  },
  "ast-crab": {
-  "author": "NASA, ESA, J. Hester and A. Loll (Arizona State University)",
+  "author": "NASA , ESA , J. Hester and A. Loll (Arizona State University)",
   "lic": "суспільне надбання",
   "licUrl": "",
   "page": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",
@@ -272,6 +272,30 @@ export default {
   "w": 668,
   "h": 900
  },
+ "chem-haber": {
+  "author": "невідомий автор",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Portret_van_Professor_Fritz_Haber,_een_chemicus_uit_Duitsland_(foto_1918-_1934),_SFA002023057.jpg",
+  "w": 671,
+  "h": 900
+ },
+ "chem-hands": {
+  "author": "невідомий автор",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Chirality_with_hands.jpg",
+  "w": 250,
+  "h": 170
+ },
+ "chem-ozone": {
+  "author": "NASA",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:NASA_and_NOAA_Announce_Ozone_Hole_is_a_Double_Record_Breaker.png",
+  "w": 716,
+  "h": 716
+ },
  "cla-garnier": {
   "author": "Peter Rivera",
   "lic": "CC BY 2.0",
@@ -312,6 +336,54 @@ export default {
   "w": 647,
   "h": 900
  },
+ "geo-dunes": {
+  "author": "Rebecca Kennison",
+  "lic": "CC BY 2.5",
+  "licUrl": "https://creativecommons.org/licenses/by/2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:USA_Oregon_Dunes.jpg",
+  "w": 900,
+  "h": 675
+ },
+ "geo-equal": {
+  "author": "Strebe",
+  "lic": "CC BY-SA 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Equal_Earth_projection_SW.jpg",
+  "w": 900,
+  "h": 441
+ },
+ "geo-marble": {
+  "author": "NASA/Apollo 17 crew; taken by either Harrison Schmitt or Ron Evans",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Earth_seen_from_Apollo_17.jpg",
+  "w": 899,
+  "h": 900
+ },
+ "geo-mercator": {
+  "author": "Strebe",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mercator_projection_SW.jpg",
+  "w": 900,
+  "h": 762
+ },
+ "geo-peters": {
+  "author": "Strebe",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gall%E2%80%93Peters_projection_SW.jpg",
+  "w": 900,
+  "h": 575
+ },
+ "geo-winkel": {
+  "author": "Strebe",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Winkel_triple_projection_SW.jpg",
+  "w": 900,
+  "h": 552
+ },
  "got-amiens": {
   "author": "Jean-Pol GRANDMONT",
   "lic": "CC BY 3.0",
@@ -351,6 +423,62 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:Exterior_view_of_the_west_facade_of_Notre-Dame_Cathedral_in_Reims.jpg",
   "w": 579,
   "h": 900
+ },
+ "his-borscht": {
+  "author": "liz west from Boxborough, MA",
+  "lic": "CC BY 2.0",
+  "licUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Borscht_served.jpg",
+  "w": 900,
+  "h": 588
+ },
+ "his-gerry": {
+  "author": "Елкана Тісдейл",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Gerry-Mander_Edit.png",
+  "w": 860,
+  "h": 900
+ },
+ "his-loom": {
+  "author": "Illustrator T. Allom, Engraver J. Tingle",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Powerloom_weaving_in_1835.jpg",
+  "w": 900,
+  "h": 581
+ },
+ "his-potato": {
+  "author": "Вінсент ван Гог",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:De_aardappeleters_-_s0005V1962_-_Van_Gogh_Museum.jpg",
+  "w": 900,
+  "h": 637
+ },
+ "mat-schenectady": {
+  "author": "невідомий автор",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:TankerSchenectady.jpg",
+  "w": 886,
+  "h": 694
+ },
+ "mat-transistor": {
+  "author": "Federal employee",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Replica-of-first-transistor.jpg",
+  "w": 500,
+  "h": 448
+ },
+ "mat-wafer": {
+  "author": "FxJ",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:ICC_2008_Poland_Silicon_Wafer_1_edit.png",
+  "w": 703,
+  "h": 626
  },
  "med-jenner": {
   "author": "James Northcote",

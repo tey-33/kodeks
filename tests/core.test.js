@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../js/core.js';
 
-const D = '2027-01-10';
+const D = '2027-01-10', PATH = [1, 2, 31, 3];
 const learned = (ids, day = D) => ids.reduce((s, id) => c.learnIdea(s, id, day), c.newState(day));
 
 test('dayKey uses the local calendar day, not UTC', () => {
@@ -98,21 +98,41 @@ test('an explanation counts when at least 60% of the points were covered', () =>
 
 test('the next day opens after the previous one, at most one per calendar day', () => {
   let s = c.newState(D);
-  assert.deepEqual(c.nextDay(s, 30, D), { n: 1, status: 'open' });
+  assert.deepEqual(c.nextDay(s, PATH, D), { n: 1, status: 'open' });
   s = c.completeDay(s, 1, D, 3);
-  assert.deepEqual(c.nextDay(s, 30, D), { n: 2, status: 'tomorrow' });
-  assert.deepEqual(c.nextDay(s, 30, '2027-01-11'), { n: 2, status: 'open' });
+  assert.deepEqual(c.nextDay(s, PATH, D), { n: 2, status: 'tomorrow' });
+  assert.deepEqual(c.nextDay(s, PATH, '2027-01-11'), { n: 2, status: 'open' });
 });
 
 test('skipping days does not skip lessons', () => {
   const s = c.completeDay(c.newState(D), 1, D, 3);
-  assert.deepEqual(c.nextDay(s, 30, '2027-02-20'), { n: 2, status: 'open' });
+  assert.deepEqual(c.nextDay(s, PATH, '2027-02-20'), { n: 2, status: 'open' });
+});
+
+test('days open in the order of the path, not by their numbers', () => {
+  let s = c.completeDay(c.completeDay(c.newState(D), 1, D, 1), 2, '2027-01-11', 1);
+  assert.deepEqual(c.nextDay(s, PATH, '2027-01-12'), { n: 31, status: 'open' });
+  s = c.completeDay(s, 31, '2027-01-12', 1);
+  assert.deepEqual(c.nextDay(s, PATH, '2027-01-12'), { n: 3, status: 'tomorrow' });
+});
+test('new weeks are woven between the old ones, so new spheres come early', () => {
+  assert.deepEqual(c.weave(30, 30), Array.from({ length: 30 }, (_, i) => i + 1));
+  const p = c.weave(60, 30);
+  assert.deepEqual(p.slice(0, 16), [1, 2, 3, 4, 5, 6, 7, 31, 32, 33, 34, 35, 36, 37, 8, 9]);
+  assert.deepEqual([...p].sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i + 1));
+  assert.deepEqual(p.slice(-4), [29, 30, 59, 60]);
+});
+test('whoever finished some of the first month keeps going without losing a day', () => {
+  let s = c.newState(D); for (let n = 1; n <= 9; n++) s = c.completeDay(s, n, D, 1);
+  const p = c.weave(60, 30), seen = [];
+  for (let k = 0; k < 51; k++) { const { n } = c.nextDay(s, p, '2027-02-01'); seen.push(n); s = c.completeDay(s, n, '2027-01-20', 1); }
+  assert.equal(new Set(seen).size, 51); assert.equal(c.nextDay(s, p, '2027-02-01').status, 'finished');
 });
 
 test('after the last day there is nothing new to open', () => {
   let s = c.newState(D);
   for (let n = 1; n <= 3; n++) s = c.completeDay(s, n, D, 1);
-  assert.deepEqual(c.nextDay(s, 3, D), { n: null, status: 'finished' });
+  assert.deepEqual(c.nextDay(s, [1, 2, 3], D), { n: null, status: 'finished' });
 });
 
 test('repeating a finished day keeps its first completion date', () => {

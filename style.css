@@ -141,7 +141,7 @@ h1:focus, h2:focus { outline: none; }
 .list a, .list .row { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 0; text-decoration: none; }
 .list .num { font-family: var(--serif); font-size: 23px; line-height: 1.2; font-variant-numeric: lining-nums; }
 .list .locked { color: var(--soft); }
-.idea-row { padding: 12px 0; } .idea-row p { margin: 0; }
+.idea-row { padding: 12px 0; } .idea-row p { margin: 0; } .list .idea-row a { display: inline; padding: 0; }
 .lv { display: inline-flex; gap: 3px; vertical-align: 1px; margin-right: 6px; } .lv i { width: 12px; height: 12px; border: 1.5px solid var(--red); border-radius: 2px; } .lv i.on { background: var(--red); }
 .sources { font-size: 16px; line-height: 1.4; padding-left: 20px; } .sources li { margin-bottom: 6px; overflow-wrap: anywhere; }
 section { margin-top: 28px; } section > h3 { margin-bottom: 10px; }
@@ -188,3 +188,16 @@ section { margin-top: 28px; } section > h3 { margin-bottom: 10px; }
 .time.numbers b small { font-family: var(--sans); font-size: 14px; }
 .todo { counter-reset: n; list-style: none; margin: 20px 0; padding: 0; } .todo li { counter-increment: n; position: relative; padding: 0 0 22px 46px; } .todo li::before { content: counter(n); position: absolute; left: 0; top: -4px; font: 500 34px/1 var(--serif); font-variant-numeric: lining-nums; color: var(--red); } .todo h3 { margin-bottom: 6px; } .todo .find { margin-top: 10px; }
 .sync-problem { color: var(--red); font-weight: 700; } .sync-problem:empty { display: none; }
+
+/* Harder tasks */
+.answer input { font-size: 26px; font-family: var(--serif); font-variant-numeric: lining-nums; }
+.near { min-height: 1.45em; margin: 8px 0 0; font-weight: 700; color: var(--red); }
+.help { display: flex; justify-content: space-between; gap: 16px; } .help [disabled] { opacity: .5; cursor: default; }
+.hints { margin: 12px 0; padding-left: 22px; } .sol { margin: 10px 0 0; padding-left: 22px; } .sol li, .hints li { margin-bottom: 6px; }
+.lines { margin: 14px 0; padding: 0; list-style: none; counter-reset: l; display: grid; gap: 8px; } .lines li { counter-increment: l; display: grid; grid-template-columns: 26px 1fr; align-items: center; } .lines li::before { content: counter(l); font-family: var(--serif); font-size: 21px; font-variant-numeric: lining-nums; color: var(--soft); } .lines .opt { width: 100%; }
+.card { background: var(--sheet); border-left: 4px solid var(--red); padding: 14px 16px; margin: 16px 0; font-size: 21px; line-height: 1.35; } .card .small { margin-bottom: 4px; }
+.bins { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; } .bins .opt { text-align: center; font-weight: 700; border-color: var(--ink); padding: 10px 4px; font-size: 17px; }
+.parts label { display: block; margin-top: 12px; } .parts b { color: var(--red); font-variant-numeric: lining-nums; white-space: nowrap; } .total { margin: 14px 0 0; } .total + .big { margin-top: 0; }
+.made { list-style: none; margin: 12px 0; padding: 0; } .made li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.find select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--sheet); font: inherit; font-weight: 400; color: inherit; }
+.digits p { margin: 0; font-size: 23px; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; } .digits span { display: inline-block; width: 34px; color: var(--soft); font-size: 17px; } .digits i, .digits b { font-style: normal; display: inline-block; width: 21px; text-align: center; } .digits b { color: var(--red); } .digits .new { border-top: 1.5px solid var(--ink); margin-top: 4px; }
