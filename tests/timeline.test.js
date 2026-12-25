@@ -8,7 +8,7 @@ test('the timeline runs forward, one entry a year, and points to real days', () 
   timeline.forEach(([y, t, d], i) => { assert.ok(days[d - 1], t); if (i) assert.ok(y > timeline[i - 1][0], t); });
 });
 test('every week of lessons adds something to the timeline', () => {
-  for (let w = 0; w < 4; w++) assert.ok(timeline.filter(([, , d]) => d > w * 7 && d <= w * 7 + 7).length >= 5, 'week ' + (w + 1));
+  for (let w = 0; w < Math.floor(days.length / 7); w++) assert.ok(timeline.filter(([, , d]) => d > w * 7 && d <= w * 7 + 7).length >= 5, 'week ' + (w + 1));
 });
 test('sorting uses only finished days, in order, and never two dates that are too close to tell apart', () => {
   const done = new Set([1, 2, 3, 4, 5, 11, 16, 17, 20, 24]);

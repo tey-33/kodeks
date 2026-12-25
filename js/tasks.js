@@ -97,7 +97,7 @@ export function play(root, t, seed, ui, done) {
     next('Моя оцінка', () => {
       const x = total(), score = byRatio(x, t.v); $$('input').forEach(i => { i.disabled = true; });
       finish(score, `Насправді приблизно ${big(t.v)} ${t.u}. ${t.w}`, score === 2 ? 'Влучно' : score ? 'Порядок поруч' : 'Далеко, подивися на частини');
-      $('.why').insertAdjacentHTML('beforeend', `<ul class="sol">${t.f.map(f => `<li>${md(f.t)}: ${big(f.v)}${f.u ? ' ' + f.u : ''}</li>`).join('')}</ul>`);
+      $('.why').insertAdjacentHTML('beforeend', `<ul class="sol">${t.f.map(f => `<li>${md(f.t)}: ${big(f.v)}${f.u ? ' ' + f.u : ''}${f.w ? '. ' + md(f.w) : ''}</li>`).join('')}</ul>`);
     }); return;
   }
   /* pairs */

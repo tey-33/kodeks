@@ -135,3 +135,20 @@ test('two open slits leave dark stripes where one slit, or a watched pair, does 
   const dark = m.darkest; assert.ok(near('two', 0) > 100); assert.ok(near('two', dark) < near('two', 0) / 8, near('two', dark));
   assert.ok(near('one', dark) > near('two', dark) * 5); assert.ok(near('seen', dark) > near('two', dark) * 5);
 });
+test('a yes-or-no question is worth most when both answers are equally likely', () => {
+  assert.equal(m.bits(.5), 1); assert.equal(m.bits(1), 0); assert.ok(m.bits(.1) > .46 && m.bits(.1) < .48);
+});
+test('a population with two children per woman stays level; with one it shrinks and ages', () => {
+  const a = m.people(2.1, 80), b = m.people(1.2, 80), c = m.people(4, 80);
+  assert.ok(Math.abs(a.total.at(-1) / a.total[0] - 1) < .35, a.total.at(-1) / a.total[0]);
+  assert.ok(b.total.at(-1) < b.total[0] * .75, b.total.at(-1) / b.total[0]); assert.ok(c.total.at(-1) > c.total[0] * 2.5);
+  assert.ok(b.old.at(-1) > .33 && c.old.at(-1) < .15, `${b.old.at(-1)} ${c.old.at(-1)}`);
+});
+test('odd waves added one by one build a square', () => {
+  assert.ok(Math.abs(m.square(1, .25) - 4 / Math.PI) < 1e-9); assert.ok(Math.abs(m.square(40, .25) - 1) < .02); assert.ok(Math.abs(m.square(40, .75) + 1) < .02);
+});
+test('three rules move a glider and keep a block still', () => {
+  const g = [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]], s = p => p.map(String).sort().join(' ');
+  let x = g; for (let i = 0; i < 4; i++) x = m.life(x, 20); assert.equal(s(x), s(g.map(([a, b]) => [a + 1, b + 1])));
+  const b = [[5, 5], [5, 6], [6, 5], [6, 6]]; assert.equal(s(m.life(b, 20)), s(b)); assert.deepEqual(m.life([[3, 3]], 20), []);
+});

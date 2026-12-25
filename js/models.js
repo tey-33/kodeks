@@ -125,3 +125,19 @@ const FRINGE = 14, sinc = x => (Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x), wide 
 export const darkest = Math.PI / 2 / FRINGE;
 const glow = { two: x => wide(x) * Math.cos(FRINGE * x) ** 2, one: wide, seen: wide };
 export function hit(mode, rnd) { for (;;) { const x = rnd() * 2 - 1; if (rnd() < glow[mode](x)) return x; } }
+export const bits = p => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p)); // what a yes-or-no answer tells on average
+/* Five-year age groups, 0–4 … 95–99. Women bear children from 20 to 39; survival is that of a rich country. */
+export function people(perWoman, years) {
+  let g = Array.from({ length: 20 }, (_, i) => (i < 13 ? 5 : Math.max(0, 5 - (i - 12) * .7))); const total = [], old = [], pyramids = [];
+  const note = () => { const t = g.reduce((a, b) => a + b, 0); total.push(t); old.push(g.slice(13).reduce((a, b) => a + b, 0) / t); pyramids.push(g); };
+  note();
+  for (let y = 0; y < years; y += 5) { const born = (g[4] + g[5] + g[6] + g[7]) / 2 * perWoman / 4 * .98; g = [born, ...g.slice(0, 19).map((v, i) => v * (i < 11 ? .995 : i < 14 ? .95 : i < 16 ? .85 : .6))]; note(); }
+  return { total, old, pyramids };
+}
+export const square = (waves, t) => Array.from({ length: waves }, (_, i) => 2 * i + 1).reduce((s, k) => s + Math.sin(2 * Math.PI * k * t) / k, 0) * 4 / Math.PI; // Fourier's odd waves
+/* Conway's Life on a wrapped square board: cells as [x, y]. */
+export function life(cells, size) {
+  const near = new Map(), on = new Set(cells.map(([x, y]) => y * size + x));
+  for (const [x, y] of cells) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) { const k = ((y + b + size) % size) * size + (x + a + size) % size; near.set(k, (near.get(k) ?? 0) + 1); }
+  return [...near].filter(([k, n]) => n === 3 || (n === 2 && on.has(k))).map(([k]) => [k % size, Math.floor(k / size)]);
+}

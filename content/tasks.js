@@ -1,3 +1,4 @@
 import first from './tasks1.js';
 import second from './tasks2.js';
-export default [...first, ...second];
+import third from './tasks3.js';
+export default [...first, ...second, ...third];

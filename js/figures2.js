@@ -118,7 +118,7 @@ function regression(el) {
 
 /* ---------- chains ---------- */
 function polymer(el) {
-  let kind = 0; const rows = [22, 48, 74, 100];
+  let kind = 1; const rows = [22, 48, 74, 100];
   el.innerHTML = svg(320, 124, 'Ланцюги полімеру', '<g class="s"></g>') + buttons(['Не зшиті', 'Зрідка', 'Густо'], 1) + slider('p', 'Тягни', 0, 100, 0, 5, ' %') + out;
   const draw = () => {
     const p = val(el, 'p') / 100, w = kind === 2 ? 108 + p * 8 : 108 + p * 150, slip = kind === 0 ? Math.max(0, p - .3) * 110 : 0;
@@ -143,4 +143,59 @@ function slits(el) {
   onPick(el, i => { mode = names[i]; draw(); }); onSlide(el, draw);
 }
 
-export default { hadley, barrier, vote, crack, cantor, mercator, entropy, commons, regression, polymer, slits };
+/* ---------- what an answer is worth ---------- */
+function bits(el) {
+  const X = p => 34 + p * 272, Y = b => 136 - b * 116, curve = Array.from({ length: 51 }, (_, i) => `${X(i / 50).toFixed(1)} ${Y(m.bits(i / 50)).toFixed(1)}`).join('L');
+  el.innerHTML = svg(320, 164, 'Скільки бітів дає відповідь за різних шансів', `<path class="i-thin" d="M34 20V136H306M34 78H306"/><path class="i-line" d="M${curve}"/>${text(28, 25, '1', 'text-anchor="end"')}${text(28, 141, '0', 'text-anchor="end"')}${text(34, 159, 'точно «ні»')}${text(306, 159, 'точно «так»', 'text-anchor="end"')}<g class="s"></g>`) + slider('p', 'Шанс почути «так»', 1, 99, 10, 1, ' %') + out;
+  onSlide(el, () => {
+    const p = val(el, 'p') / 100, b = m.bits(p), n = Math.ceil(Math.log2(1e6) / b);
+    put(el, '.s', `<path class="i-red" d="M${X(p)} 136V${Y(b)}"/><circle class="i-redf" cx="${X(p)}" cy="${Y(b)}" r="7"/>`);
+    tell(el, `Відповідь дає в середньому <strong>${num(b, 2)} біта</strong>. Щоб знайти одного з мільйона, таких запитань треба щонайменше <strong>${num(n)}</strong>. ${p > .4 && p < .6 ? 'Краще не буває: світ ділиться навпіл.' : p < .06 || p > .94 ? 'Ти майже напевно знаєш, що почуєш.' : ''}`);
+  });
+}
+
+/* ---------- a country by age ---------- */
+function people(el) {
+  el.innerHTML = svg(320, 208, 'Піраміда віку країни', `<g class="s"></g>${[0, 20, 40, 60, 80].map(a => text(26, 198 - a * 1.9, a, 'text-anchor="end"')).join('')}`) + slider('k', 'Дітей на жінку', .7, 5, 2.1, .1, '') + slider('y', 'Минуло років', 0, 80, 0, 5, '') + out;
+  onSlide(el, () => {
+    const k = val(el, 'k'), y = val(el, 'y'), r = m.people(k, 80), i = y / 5, g = r.pyramids[i], size = r.total[i] / r.total[0], unit = Math.min(12, 138 / Math.max(...g));
+    put(el, '.s', g.map((v, a) => `<rect class="${a > 12 ? 'i-redf' : a < 4 ? 'i-okf' : 'i-soft'}" x="${(176 - v * unit).toFixed(1)}" y="${(192 - a * 9.5).toFixed(1)}" width="${(v * unit * 2).toFixed(1)}" height="8" rx="1.5"/>`).join(''));
+    tell(el, `Людей: <strong>${num(size * 100)} %</strong> від початку. Старших за 65: <strong>${num(r.old[i] * 100)} %</strong>. ${y === 0 ? 'Посунь роки.' : k < 1.6 ? (y < 30 ? 'Майже нічого не сталося. Почекай.' : 'Основа вузька: працювати нікому, а бабусь багато.') : k > 3 ? 'Широка основа: усім скоро потрібна школа, а тоді робота.' : 'Рівний стовп. Країна стоїть.'}`);
+  });
+}
+
+/* ---------- waves that add up to a corner ---------- */
+function fourier(el) {
+  const X = i => 8 + i * 304 / 160, line = f => Array.from({ length: 161 }, (_, i) => `${X(i).toFixed(1)} ${(66 - f(i / 80) * 44).toFixed(1)}`).join('L');
+  el.innerHTML = svg(320, 196, 'Сума хвиль і її спектр', `<path class="i-thin" d="M8 66H312M8 180H312"/><path class="i-thin" stroke-dasharray="4 4" d="M${line(t => (t % 1 < .5 ? 1 : -1))}"/><g class="s"></g>`) + slider('n', 'Скільки хвиль додати', 1, 20, 1, 1, '') + out;
+  onSlide(el, () => {
+    const n = val(el, 'n');
+    put(el, '.s', `<path class="i-red" d="M${line(t => m.square(n, t))}"/>${Array.from({ length: 20 }, (_, i) => { const h = 56 / (2 * i + 1); return `<rect class="${i < n ? 'i-redf' : 'i-soft'}" x="${10 + i * 15}" y="${(180 - h).toFixed(1)}" width="10" height="${h.toFixed(1)}" rx="2"/>`; }).join('')}`);
+    tell(el, n === 1 ? 'Одна гладенька хвиля. До квадрата їй далеко.' : n < 5 ? `${n} хвилі. Кожна наступна швидша й тихіша.` : n < 14 ? `${n} хвиль. Кути гострішають, хоч жодна хвиля кутів не має.` : `${n} хвиль. Майже квадрат. Унизу його рецепт: скільки чого взяти.`);
+  });
+}
+
+/* ---------- Conway's Life ---------- */
+function life(el) {
+  const N = 20, C = 16, start = { Планер: [[2, 1], [3, 2], [1, 3], [2, 3], [3, 3]], Маяк: [[8, 8], [9, 8], [8, 9], [11, 10], [10, 11], [11, 11]], Гриб: [[10, 9], [11, 9], [9, 10], [10, 10], [10, 11]] };
+  let cells = start.Планер, step = 0, stop = null;
+  el.innerHTML = svg(320, 320, 'Поле гри «Життя»: торкнися клітинки, щоб оживити її', `<rect class="i-wash" width="320" height="320" rx="6"/><path class="i-thin" style="opacity:.5" d="${Array.from({ length: N - 1 }, (_, i) => `M${(i + 1) * C} 0V320M0 ${(i + 1) * C}H320`).join('')}"/><g class="s"></g>`) + buttons(['Пуск', 'Один крок', 'Стерти'], null) + buttons(Object.keys(start), 0) + out;
+  const go = el.querySelector('.row button');
+  const draw = () => {
+    put(el, '.s', cells.map(([x, y]) => `<rect class="i-redf" x="${x * C + 1.5}" y="${y * C + 1.5}" width="13" height="13" rx="3"/>`).join(''));
+    tell(el, cells.length ? `Крок ${step}, живих ${cells.length}. ${step ? '' : 'Торкайся клітинок, щоб додати свої.'}` : 'Порожньо. Торкнися клітинок і натисни «Пуск».');
+  };
+  const pause = () => { stop?.(); stop = null; go.textContent = 'Пуск'; }, next = () => { cells = m.life(cells, N); step++; draw(); };
+  onPick(el, i => {
+    if (i === 0 && !stop) { go.textContent = 'Пауза'; stop = every(el, 140, next); return; }
+    pause(); if (i === 1) next(); if (i === 2) { cells = []; step = 0; draw(); }
+  });
+  onPick(el, (i, b) => { pause(); cells = start[b.textContent]; step = 0; draw(); }, 1);
+  el.querySelector('svg').onclick = e => {
+    const r = e.currentTarget.getBoundingClientRect(), at = v => Math.min(N - 1, Math.max(0, Math.floor(v * N))), x = at((e.clientX - r.left) / r.width), y = at((e.clientY - r.top) / r.height), rest = cells.filter(c => c[0] !== x || c[1] !== y);
+    cells = rest.length < cells.length ? rest : [...cells, [x, y]]; draw();
+  };
+  draw();
+}
+
+export default { hadley, barrier, vote, crack, cantor, mercator, entropy, commons, regression, polymer, slits, bits, people, fourier, life };

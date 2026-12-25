@@ -1,5 +1,5 @@
 /* Offline copy of the whole app. The version changes with any file, see tools/build.mjs. */
-const VERSION = 'a40d80da438d', CACHE = `kodeks-${VERSION}`;
+const VERSION = 'e158480bdf47', CACHE = `kodeks-${VERSION}`;
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const { files } = await (await fetch('precache.json', { cache: 'no-store' })).json(), cache = await caches.open(CACHE), queue = [...files];

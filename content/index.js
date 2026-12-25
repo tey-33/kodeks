@@ -55,10 +55,20 @@ import d48 from './d48.js';
 import d49 from './d49.js';
 import d50 from './d50.js';
 import d51 from './d51.js';
+import d52 from './d52.js';
+import d53 from './d53.js';
+import d54 from './d54.js';
+import d55 from './d55.js';
+import d56 from './d56.js';
+import d57 from './d57.js';
+import d58 from './d58.js';
+import d59 from './d59.js';
+import d60 from './d60.js';
 
 export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30,
   d31, d32, d33, d34, d35, d36, d37, d38, d39, d40, d41, d42, d43, d44,
-  d45, d46, d47, d48, d49, d50, d51];
+  d45, d46, d47, d48, d49, d50, d51,
+  d52, d53, d54, d55, d56, d57, d58, d59, d60];
 const deep = { ...deep1, ...deep2 };
 export const path = weave(days.length, 30); // the order in which days open
 export const ideas = Object.fromEntries(days.flatMap(d => [d.a, d.b]).map(x => [x.id, x]));

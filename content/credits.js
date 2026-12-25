@@ -272,6 +272,14 @@ export default {
   "w": 668,
   "h": 900
  },
+ "chem-bubble": {
+  "author": "Brocken Inaglory . The image was edited by user:Alvesgaspar",
+  "lic": "CC BY-SA 3.0",
+  "licUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Reflection_in_a_soap_bubble_edit.jpg",
+  "w": 900,
+  "h": 664
+ },
  "chem-haber": {
   "author": "невідомий автор",
   "lic": "суспільне надбання",
@@ -289,7 +297,7 @@ export default {
   "h": 170
  },
  "chem-mendeleev": {
-  "author": "Dmitri Mendeleev",
+  "author": "Дмитро Менделєєв",
   "lic": "суспільне надбання",
   "licUrl": "",
   "page": "https://commons.wikimedia.org/wiki/File:Mendeleev%27s_1869_periodic_table.png",
@@ -488,6 +496,22 @@ export default {
   "w": 900,
   "h": 581
  },
+ "his-marshall": {
+  "author": "E. Spreckmeester (also credited as \"I. Spreekmeester\"), published Economic Cooperation…",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Marshall_Plan_poster.JPG",
+  "w": 658,
+  "h": 900
+ },
+ "his-orpen": {
+  "author": "William Orpen",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:William_Orpen_%E2%80%93_The_Signing_of_Peace_in_the_Hall_of_Mirrors,_Versailles_1919,_Ausschnitt.jpg",
+  "w": 900,
+  "h": 322
+ },
  "his-potato": {
   "author": "Вінсент ван Гог",
   "lic": "суспільне надбання",
@@ -511,6 +535,22 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:Cuba_Missiles_Crisis_U-2_photo.jpg",
   "w": 900,
   "h": 765
+ },
+ "leo-codex": {
+  "author": "Leonardo da Vinci (1452-1519)",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Vinci_-_Hammer_2A.jpg",
+  "w": 900,
+  "h": 612
+ },
+ "mat-aloha": {
+  "author": "Federal Aviation Administration",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:The_aftermath_of_N73711.jpg",
+  "w": 300,
+  "h": 186
  },
  "mat-schenectady": {
   "author": "невідомий автор",
@@ -543,6 +583,14 @@ export default {
   "page": "https://commons.wikimedia.org/wiki/File:Edward_Jenner_by_James_Northcote.jpg",
   "w": 640,
   "h": 800
+ },
+ "med-petri": {
+  "author": "CDC / Provider: Don Stalons",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Staphylococcus_aureus_(AB_Test).jpg",
+  "w": 900,
+  "h": 816
  },
  "mod-barcelona": {
   "author": "Ashley Pomeroy at English Wikipedia",
