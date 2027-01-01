@@ -1,11 +1,12 @@
 {
- "version": "9e1f98d80f63",
+ "version": "cbcc44585360",
  "files": [
   "./",
   "style.css",
   "manifest.webmanifest",
   "js/app.js",
   "js/audio.js",
+  "js/copies.js",
   "js/core.js",
   "js/fig.js",
   "js/figures.js",

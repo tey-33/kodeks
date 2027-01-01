@@ -17,11 +17,12 @@ function day(newer, older) {
 }
 
 export function merge(a, b) {
+  if ((a.epoch ?? 0) !== (b.epoch ?? 0)) return (a.epoch ?? 0) > (b.epoch ?? 0) ? a : b; // a copy was restored: it replaces, not joins
   const later = a.at !== b.at ? a.at > b.at : text(a) > text(b), n = later ? a : b, o = later ? b : a;
   const days = Object.fromEntries(keys(n.days, o.days).map(k => [k, day(n.days[k], o.days[k])]));
   const run = [n.run, o.run].find(r => r && !days[r.day]) ?? null;
   return {
-    v: 1, at: n.at, started: n.started < o.started ? n.started : o.started,
+    v: 1, at: n.at, epoch: n.epoch ?? 0, started: n.started < o.started ? n.started : o.started,
     ideas: Object.fromEntries(keys(n.ideas, o.ideas).map(k => [k, idea(n.ideas[k], o.ideas[k])])),
     days, active: [...new Set([...n.active, ...o.active])].sort(), run, mode: n.mode ?? o.mode,
     backup: [n.backup, o.backup].filter(Boolean).sort().at(-1) ?? null,

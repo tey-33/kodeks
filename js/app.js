@@ -12,6 +12,7 @@ import { hush } from './audio.js';
 import { pad } from './pad.js';
 import { merge } from './merge.js';
 import { sync, check, pathOf } from './sync.js';
+import { addCopy, readCopies, restored } from './copies.js';
 
 const KEY = 'kodeks', REVIEW_LIMIT = 8, MIX = 10;
 const app = document.getElementById('app');
@@ -26,7 +27,14 @@ function load() {
   return c.newState(today());
 }
 function save(next) { keep({ ...next, at: Date.now() }); syncSoon(); }
+const COPIES = KEY + '-copies', copies = () => readCopies(localStorage.getItem(COPIES));
+function copy(force) {
+  const list = copies(), next = addCopy(list, S, Date.now(), force);
+  if (next !== list) try { localStorage.setItem(COPIES, JSON.stringify(next)); } catch { /* no room: the progress itself matters more */ }
+}
+function restore(state) { copy(true); save(restored(state, S, Date.now())); toast('Прогрес відновлено.'); location.hash = '#/'; }
 function keep(next) {
+  copy();
   S = next;
   try { localStorage.setItem(KEY, c.exportState(S)); }
   catch { toast('Не вдалося зберегти прогрес: на телефоні немає місця.'); }
@@ -517,9 +525,14 @@ async function offlineReady() {
   for (const f of list.files) if (!await caches.match(f)) return false;
   return true;
 }
+const swap = s => `${plural(Object.keys(s.days).length, 'день', 'дні', 'днів')} і ${plural(Object.keys(s.ideas).length, 'ідея', 'ідеї', 'ідей')}`;
+const replaceAll = s => confirm(`Замінити поточний прогрес копією? У копії ${swap(s)}, зараз ${swap(S)}.${link ? ' Копія замінить прогрес і на GitHub, і на інших пристроях.' : ''}`);
 function settings() {
+  const saved = copies().reverse();
   show(`<main class="page">${back()}<h1>Копія та офлайн</h1>
     <section><h3>Прогрес на GitHub</h3>${link ? '<p class="sync-state"></p><a class="alt" href="#/sync">Керувати</a>' : '<p>Телефон і ноутбук матимуть спільний прогрес, а загублений телефон нічого не зітре.</p><a class="go" href="#/sync">Налаштувати</a>'}</section>
+    <section><h3>Автоматичні копії</h3><p>Щодня, коли ти вчишся, застосунок сам відкладає копію на цьому пристрої. На GitHub їх немає, тож украдений ключ їх не зачепить.</p>
+      ${saved.length ? `<label class="find">Копія <select class="copy-pick">${saved.map((x, i) => `<option value="${i}">${new Date(x.at).toLocaleString('uk', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}: ${swap(c.importState(x.text))}</option>`).join('')}</select></label><button class="alt copy-back" style="margin-top:12px">Відновити цю копію</button>` : '<p class="small soft">Перша з’явиться, щойно буде що зберігати.</p>'}</section>
     <section><h3>Копія у файл</h3><p>${link ? 'Запасний варіант, якщо не хочеш покладатися лише на GitHub.' : 'Поки прогрес зберігається лише на цьому пристрої. Раз на тиждень зберігай файл у «Файли» або надсилай собі.'}</p>
       <button class="alt export">Зберегти копію</button>
       <label class="alt" style="margin-top:10px;cursor:pointer">Відновити з файлу<input class="visually-hidden import" type="file" accept="application/json,.json"></label></section>
@@ -536,12 +549,13 @@ function settings() {
       save(c.markBackup(S, today())); toast('Копію збережено.');
     } catch (e) { if (e.name !== 'AbortError') toast('Не вдалося зберегти файл. Спробуй ще раз.'); }
   };
+  if (saved.length) $('.copy-back').onclick = () => { const s = c.importState(saved[$('.copy-pick').value].text); if (replaceAll(s)) restore(s); };
   $('.import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const s = c.importState(await f.text());
-      if (Object.keys(S.ideas).length && !confirm(`Замінити поточний прогрес копією? У файлі ${plural(Object.keys(s.days).length, 'день', 'дні', 'днів')}, зараз ${plural(Object.keys(S.days).length, 'день', 'дні', 'днів')}.`)) return;
-      save(s); toast('Прогрес відновлено.'); location.hash = '#/';
+      if (Object.keys(S.ideas).length && !replaceAll(s)) return;
+      restore(s);
     } catch { toast('Це не файл копії Кодексу або він пошкоджений. Прогрес не змінено.'); }
   };
 }
@@ -564,6 +578,7 @@ function syncPage() {
       <section><h3>${broken ? 'Встав новий ключ' : 'Замінити ключ'}</h3><p>${keyLink('Створи ключ')}. У Repository access вибери Only select repositories, а там ${esc(name)}. Унизу натисни Generate token і скопіюй ключ.</p>
       <label class="find">Новий ключ <input class="key-in" type="password" placeholder="github_pat_…" autocomplete="off"></label><p class="sync-problem" role="alert"></p>
       <button class="${broken ? 'go' : 'alt'} on" style="margin-top:12px">Замінити ключ</button><p class="small soft">Прогрес при цьому не зникне.</p></section>
+      <section><h3>Якщо ключ украли</h3><p>Спершу ${to('https://github.com/settings/personal-access-tokens', 'видали його на GitHub')}: він одразу перестане діяти. Потім встав тут новий. Якщо прогрес зіпсовано, поверни його з <a href="#/settings">автоматичної копії</a>.</p></section>
       <button class="text-btn off-link">Вимкнути на цьому пристрої</button></main>`);
     syncStatus(); $('.on').onclick = () => connect(link.repo); if ($('.now')) $('.now').onclick = async () => { $('.sync-state').textContent = 'Зберігаю…'; await syncNow(); };
     $('.off-link').onclick = () => { if (!confirm('Прибрати ключ із цього пристрою? Прогрес лишиться і тут, і на GitHub.')) return; keepLink(null); toast('Вимкнено. Сам ключ можна видалити в налаштуваннях GitHub.'); syncPage(); };

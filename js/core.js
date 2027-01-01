@@ -11,7 +11,7 @@ const utc = key => { const [y, m, d] = key.split('-').map(Number); return Date.U
 export const addDays = (key, n) => new Date(utc(key) + n * 864e5).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 
-export const newState = today => ({ v: 1, started: today, ideas: {}, days: {}, active: [], run: null, mode: null, backup: null, numbers: {}, tasks: {}, at: 0 });
+export const newState = today => ({ v: 1, started: today, ideas: {}, days: {}, active: [], run: null, mode: null, backup: null, numbers: {}, tasks: {}, at: 0, epoch: 0 });
 
 export const ideaLevel = idea => Math.min(LEVELS.length - 1, idea.s);
 
@@ -125,6 +125,7 @@ export function importState(text) {
     numbers: Object.fromEntries(Object.entries(s.numbers ?? {}).filter(([id, n]) => /^\w+$/.test(id) && isInt(n, 0, 99))),
     tasks: Object.fromEntries(Object.entries(s.tasks ?? {}).filter(([id, n]) => /^\w+$/.test(id) && isInt(n, 0, 2))),
     at: Number.isSafeInteger(s.at) && s.at > 0 ? s.at : 0,
+    epoch: Number.isSafeInteger(s.epoch) && s.epoch > 0 && s.epoch < Date.now() + 30 * 864e5 ? s.epoch : 0, // when a copy was last restored
   };
 }
 
