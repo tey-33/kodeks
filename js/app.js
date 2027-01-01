@@ -548,29 +548,36 @@ function settings() {
 
 function syncPage() {
   const repo = link?.repo ?? pathOf(location.hostname), name = repo.split('/')[1] ?? 'kodeks-progress';
+  const to = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
+  const keyLink = text => to(`https://github.com/settings/personal-access-tokens/new?name=Kodeks&description=${encodeURIComponent('Прогрес Кодексу')}&expires_in=366&contents=write`, text);
+  const connect = async repoNow => { // the old key stays until the new one has proved to work
+    const cfg = { repo: repoNow, key: $('.key-in').value.trim() }, b = $('.on'), out = $('.sync-problem'), label = b.textContent;
+    out.textContent = ''; b.disabled = true; b.textContent = 'Перевіряю…';
+    try { await check(cfg, (...a) => fetch(...a)); keepLink(cfg); await syncNow(); syncPage(); if (!link.problem) toast('Готово: прогрес тепер і на GitHub.'); }
+    catch (e) { out.textContent = PROBLEM[e.code] ?? PROBLEM.offline; b.disabled = false; b.textContent = label; }
+  };
   if (link) {
+    const broken = ['key', 'denied', 'missing', 'wide'].includes(link.problem);
     show(`<main class="page">${back('#/settings', 'Копія та офлайн')}<h1>Прогрес на GitHub</h1><p class="soft">Репозиторій ${esc(link.repo)}</p><p class="sync-state" role="status"></p>
       <p>Зберігається саме: після уроку, коли закриваєш застосунок і коли з’являється інтернет. Якщо вчитися на двох пристроях, прогрес об’єднається.</p>
-      <button class="go now">Зберегти зараз</button><button class="text-btn off-link">Вимкнути на цьому пристрої</button></main>`);
-    syncStatus(); $('.now').onclick = async () => { $('.sync-state').textContent = 'Зберігаю…'; await syncNow(); };
+      ${broken ? '' : '<button class="go now">Зберегти зараз</button>'}
+      <section><h3>${broken ? 'Встав новий ключ' : 'Замінити ключ'}</h3><p>${keyLink('Створи ключ')}. У Repository access вибери Only select repositories, а там ${esc(name)}. Унизу натисни Generate token і скопіюй ключ.</p>
+      <label class="find">Новий ключ <input class="key-in" type="password" placeholder="github_pat_…" autocomplete="off"></label><p class="sync-problem" role="alert"></p>
+      <button class="${broken ? 'go' : 'alt'} on" style="margin-top:12px">Замінити ключ</button><p class="small soft">Прогрес при цьому не зникне.</p></section>
+      <button class="text-btn off-link">Вимкнути на цьому пристрої</button></main>`);
+    syncStatus(); $('.on').onclick = () => connect(link.repo); if ($('.now')) $('.now').onclick = async () => { $('.sync-state').textContent = 'Зберігаю…'; await syncNow(); };
     $('.off-link').onclick = () => { if (!confirm('Прибрати ключ із цього пристрою? Прогрес лишиться і тут, і на GitHub.')) return; keepLink(null); toast('Вимкнено. Сам ключ можна видалити в налаштуваннях GitHub.'); syncPage(); };
     return;
   }
-  const to = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>`;
   show(`<main class="page">${back('#/settings', 'Копія та офлайн')}<h1>Прогрес на GitHub</h1><p>Налаштувати треба один раз на кожному пристрої, це хвилин п’ять. Прогрес лежатиме в приватному репозиторії, його бачиш лише ти.</p>
     <ol class="todo">
       <li><h3>Приватний репозиторій</h3><p>${to(`https://github.com/new?name=${name}&visibility=private&description=${encodeURIComponent('Прогрес Кодексу')}`, `Створи репозиторій ${esc(name)}`)}. Перевір, що вибрано Private. Якщо він уже є, іди далі.</p></li>
-      <li><h3>Ключ лише до нього</h3><p>${to(`https://github.com/settings/personal-access-tokens/new?name=Kodeks&description=${encodeURIComponent('Прогрес Кодексу')}&expires_in=366&contents=write`, 'Створи ключ')}. У Repository access вибери Only select repositories, а там ${esc(name)}. Унизу натисни Generate token і скопіюй ключ.</p></li>
+      <li><h3>Ключ лише до нього</h3><p>${keyLink('Створи ключ')}. У Repository access вибери Only select repositories, а там ${esc(name)}. Унизу натисни Generate token і скопіюй ключ.</p></li>
       <li><h3>Вставити сюди</h3><label class="find">Репозиторій <input class="repo" value="${esc(repo)}" placeholder="логін/${esc(name)}" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
         <label class="find">Ключ <input class="key-in" type="password" placeholder="github_pat_…" autocomplete="off"></label></li></ol>
     <p class="sync-problem" role="alert"></p><button class="go on">Увімкнути</button>
     <p class="small soft">Ключ лишається на цьому пристрої й надсилається тільки на GitHub. Він діє рік і не відкриває інших твоїх репозиторіїв. Нікому його не показуй.</p></main>`);
-  $('.on').onclick = async () => {
-    const cfg = { repo: $('.repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), key: $('.key-in').value.trim() }, b = $('.on'), out = $('.sync-problem');
-    out.textContent = ''; b.disabled = true; b.textContent = 'Перевіряю…';
-    try { await check(cfg, (...a) => fetch(...a)); keepLink(cfg); await syncNow(); syncPage(); if (!link.problem) toast('Готово: прогрес тепер і на GitHub.'); }
-    catch (e) { out.textContent = PROBLEM[e.code] ?? PROBLEM.offline; b.disabled = false; b.textContent = 'Увімкнути'; }
-  };
+  $('.on').onclick = () => connect($('.repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''));
 }
 
 function creditsPage() {
