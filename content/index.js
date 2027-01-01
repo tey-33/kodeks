@@ -4,6 +4,7 @@ import spheres from './spheres.js';
 import credits from './credits.js';
 import deep1 from './deep.js';
 import deep2 from './deep2.js';
+import deep3 from './deep3.js';
 import d01 from './d01.js';
 import d02 from './d02.js';
 import d03 from './d03.js';
@@ -64,12 +65,27 @@ import d57 from './d57.js';
 import d58 from './d58.js';
 import d59 from './d59.js';
 import d60 from './d60.js';
+import d61 from './d61.js';
+import d62 from './d62.js';
+import d63 from './d63.js';
+import d64 from './d64.js';
+import d65 from './d65.js';
+import d66 from './d66.js';
+import d67 from './d67.js';
+import d68 from './d68.js';
+import d69 from './d69.js';
+import d70 from './d70.js';
+import d71 from './d71.js';
+import d72 from './d72.js';
+import d73 from './d73.js';
+import d74 from './d74.js';
 
 export const days = [d01, d02, d03, d04, d05, d06, d07, d08, d09, d10, d11, d12, d13, d14, d15, d16, d17, d18, d19, d20, d21, d22, d23, d24, d25, d26, d27, d28, d29, d30,
   d31, d32, d33, d34, d35, d36, d37, d38, d39, d40, d41, d42, d43, d44,
   d45, d46, d47, d48, d49, d50, d51,
-  d52, d53, d54, d55, d56, d57, d58, d59, d60];
-const deep = { ...deep1, ...deep2 };
+  d52, d53, d54, d55, d56, d57, d58, d59, d60,
+  d61, d62, d63, d64, d65, d66, d67, d68, d69, d70, d71, d72, d73, d74];
+const deep = { ...deep1, ...deep2, ...deep3 };
 export const path = weave(days.length, 30); // the order in which days open
 export const ideas = Object.fromEntries(days.flatMap(d => [d.a, d.b]).map(x => [x.id, x]));
 export const sphereOf = Object.fromEntries(Object.values(ideas).map(x => [x.id, x.s]));

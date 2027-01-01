@@ -54,12 +54,22 @@ test('the right answer is not given away by being much longer than the others', 
 
 test('lessons have the parts the screens expect', () => {
   assert.deepEqual(each(d => [
-    d.a.idea.length === 3 || 'idea paragraphs', !!d.a.key || 'key', !!d.a.ex?.p?.length || 'example',
+    d.a.idea.length >= 4 || 'idea paragraphs', !!d.a.key || 'key', d.a.ex?.p?.length >= 2 || 'example',
     d.a.hunt.length === 3 || 'hunt', d.a.pts.length === 5 || 'a.pts', d.a.r.length === 3 || 'a.r',
-    d.b.p.length === 3 || 'b.p', d.b.pts.length === 3 || 'b.pts', d.b.r.length === 2 || 'b.r',
+    d.b.p.length >= 3 || 'b.p', d.b.pts.length === 3 || 'b.pts', d.b.r.length === 2 || 'b.r',
     d.a.say && d.b.say ? true : 'say', d.a.short && d.b.short ? true : 'short',
     d.home && d.metro ? true : 'home/metro', !d.game !== !d.boss || 'needs a game or a boss',
   ].filter(x => typeof x === 'string')), []);
+});
+
+test('a lesson explains its ideas at length, in whole sentences', () => {
+  const size = list => list.join('').length, words = s => s.split(/\s+/).filter(w => /[а-яіїєґ\d]/i.test(w)).length;
+  assert.deepEqual(each(d => {
+    const prose = [...d.a.idea, ...d.a.ex.p, ...d.b.p, ...deep[d.n].p, d.a.key, ...questions(d).map(([, q]) => q.w)];
+    const sentences = prose.join(' ').split(/(?<=[.!?…])\s+/).filter(Boolean), choppy = sentences.filter(s => words(s) < 5).length / sentences.length;
+    return [size(d.a.idea) >= 1100 || 'idea ' + size(d.a.idea), size(d.a.ex.p) >= 550 || 'example ' + size(d.a.ex.p), size(d.b.p) >= 900 || 'modern ' + size(d.b.p),
+      size(deep[d.n].p) >= 600 || 'deep ' + size(deep[d.n].p), choppy <= .12 || 'choppy ' + choppy.toFixed(2)].filter(x => x !== true);
+  }), []);
 });
 
 test('games are playable', () => {
@@ -75,7 +85,7 @@ test('games are playable', () => {
 });
 
 test('every seventh day on the way is a boss', () => {
-  assert.deepEqual(path.filter((n, i) => i % 7 === 6 && i < 56 && !days[n - 1].boss), []);
+  assert.deepEqual(path.filter((n, i) => i % 7 === 6 && i < 70 && !days[n - 1].boss), []);
 });
 test('links point to ideas met earlier on the way', () => {
   const dayOf = Object.fromEntries(days.flatMap(d => [[d.a.id, d.n], [d.b.id, d.n]]));

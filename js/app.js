@@ -44,6 +44,7 @@ function keep(next) {
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const md = s => esc(s).replace(/\*([^*]+)\*/g, '<strong>$1</strong>').replace(/_([^_]+)_/g, '<em>$1</em>');
 const paras = list => list.map(p => `<p>${md(p)}</p>`).join('');
+const read = (list, lead) => (list.length ? `<div class="read${lead ? ' lead' : ''}">${paras(list)}</div>` : '');
 const $ = (sel, root = app) => root.querySelector(sel);
 const $$ = (sel, root = app) => [...root.querySelectorAll(sel)];
 const metro = () => S.mode === 'metro';
@@ -71,6 +72,9 @@ const met = () => Object.keys(S.ideas).filter(id => ideas[id]);
 const dayOf = Object.fromEntries(days.flatMap(d => [[d.a.id, d.n], [d.b.id, d.n]]));
 const deepQ = id => (days[dayOf[id] - 1].a.id === id && S.days[dayOf[id]]?.deep ? deep[dayOf[id]].q : null);
 const figBox = id => (id ? `<div class="fig" data-fig="${id}"></div>` : '');
+/* An idea reads as a page: a lead, a picture to set the scene, the mechanism, the figure to try it on, and the gist. */
+const ideaPage = a => `${read(a.idea.slice(0, 1), true)}${a.pic ? pic(a.pic) : ''}${read(a.idea.slice(1, 3))}${figBox(a.fig)}${read(a.idea.slice(3))}<p class="key">${md(a.key)}</p>`;
+const modernPage = b => `${read(b.p.slice(0, 1))}${b.pic ? pic(b.pic) : ''}${read(b.p.slice(1, 3))}${figBox(b.fig)}${read(b.p.slice(3))}`;
 const mountFigs = () => $$('[data-fig]').forEach(el => figures[el.dataset.fig]?.(el));
 const levelMark = lv => `<span class="lv" aria-hidden="true">${c.LEVELS.map((_, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many}`; };
@@ -292,10 +296,10 @@ function step(d, i) {
   const ask = q => choice(root, q, `${d.n}${name}`, () => on());
   ({
     guess: () => ask(d.a.guess),
-    idea: () => { root.innerHTML = `<h2>${md(d.a.t)}</h2>${paras(d.a.idea.slice(0, 1))}${figBox(d.a.fig)}${d.a.pic ? pic(d.a.pic) : ''}${paras(d.a.idea.slice(1))}<p class="key">${md(d.a.key)}</p>`; listen(root, [...d.a.idea, d.a.key]); on('Зрозуміло'); },
-    example: () => { root.innerHTML = `<h2>${md(d.a.ex.t)}</h2>${d.a.ex.pic ? pic(d.a.ex.pic) : ''}${paras(d.a.ex.p)}`; listen(root, d.a.ex.p); on(); },
+    idea: () => { root.innerHTML = `<h2>${md(d.a.t)}</h2>${ideaPage(d.a)}`; listen(root, [...d.a.idea, d.a.key]); on('Зрозуміло'); },
+    example: () => { root.innerHTML = `<h2>${md(d.a.ex.t)}</h2>${d.a.ex.pic ? pic(d.a.ex.pic) : ''}${read(d.a.ex.p)}`; listen(root, d.a.ex.p); on(); },
     hunt: () => ask(d.a.hunt[k]),
-    modern: () => { root.innerHTML = `<h2>${md(d.b.t)}</h2>${d.b.pic ? pic(d.b.pic) : ''}${paras(d.b.p)}${figBox(d.b.fig)}`; listen(root, d.b.p); on(); },
+    modern: () => { root.innerHTML = `<h2>${md(d.b.t)}</h2>${modernPage(d.b)}`; listen(root, d.b.p); on(); },
     modernQ: () => ask(d.b.q),
     game: () => games[d.game.k](root, d.game, `${d.n}game`, () => on()),
     boss: () => explain(root, d.boss.q, d.boss.pts, (got, total) => {
@@ -379,7 +383,7 @@ function home() {
   const started = S.run && d && S.run.day === d.n && S.run.step > 0;
   const weekEnd = nd.status !== 'open' && nd.n && (pos(nd.n) - 1) % 7 === 0;
   let main;
-  if (nd.status === 'open') main = `<h1>${esc(d.a.short)}</h1><p class="soft">День ${pos(d.n)} з ${path.length}: ${sphereName[d.a.s]} та ${sphereName[d.b.s]}${due ? `. Спершу ${plural(Math.min(due, REVIEW_LIMIT), 'повторення', 'повторення', 'повторень')}` : ''}.</p>
+  if (nd.status === 'open') main = `<h1>${esc(d.a.short)}</h1>${started ? '' : `<p class="hook">${md(d.a.guess.q)}</p>`}<p class="soft">День ${pos(d.n)} з ${path.length}: ${sphereName[d.a.s]} та ${sphereName[d.b.s]}${due ? `. Спершу ${plural(Math.min(due, REVIEW_LIMIT), 'повторення', 'повторення', 'повторень')}` : ''}.</p>
       <div class="modes" role="group" aria-label="Де ти зараз"><button data-m="home" aria-pressed="${S.mode !== 'metro'}">Вдома</button><button data-m="metro" aria-pressed="${S.mode === 'metro'}">У метро</button></div>
       <a class="go" href="#/day/${d.n}">${started ? 'Продовжити' : 'Почати, 15–20 хв'}</a>
       ${due > 2 * REVIEW_LIMIT ? `<div class="note"><strong>Накопичилося ${plural(due, 'повторення', 'повторення', 'повторень')}.</strong> Нове зачекає: сьогодні корисніше <a href="#/quick">лише повторити</a>.</div>` : due ? '<a class="text-btn" style="display:block;text-align:center" href="#/quick">Важкий день? Лише повторення, 3 хв</a>' : ''}`;
@@ -411,11 +415,12 @@ const ideaRow = id => { const st = S.ideas[id], lv = c.ideaLevel(st), gap = c.da
 function codex() {
   show(`<main class="page">${back()}<h1>Кодекс</h1><p class="soft">Кожен пройдений день стає сторінкою, яку можна перечитати.</p>
     <label class="find">Знайти <input type="search" enterkeyhint="search" autocomplete="off"></label><p class="none" hidden>Такого в кодексі немає. Спробуй коротше слово.</p>
-    <ol class="list">${path.map(n => days[n - 1]).map(d => `<li data-n="${d.n}">${S.days[d.n] ? `<a href="#/codex/${d.n}">` : '<div class="row locked">'}<span class="num">${pos(d.n)}</span><span><strong>${esc(d.a.short)}</strong><br><span class="small soft">${sphereName[d.a.s]}; ${esc(d.b.short)}, ${sphereName[d.b.s]}</span></span>${S.days[d.n] ? '</a>' : '</div>'}</li>`).join('')}</ol></main>`);
+    ${Array.from({ length: Math.ceil(path.length / 7) }, (_, w) => `<section class="week-list"><h3>Тиждень ${w + 1}</h3><ol class="list">${path.slice(w * 7, w * 7 + 7).map(n => days[n - 1]).map(d => `<li data-n="${d.n}">${S.days[d.n] ? `<a href="#/codex/${d.n}">` : '<div class="row locked">'}<span class="num">${pos(d.n)}</span><span><strong>${esc(d.a.short)}</strong><br><span class="small soft">${sphereName[d.a.s]}; ${esc(d.b.short)}, ${sphereName[d.b.s]}</span></span>${S.days[d.n] ? '</a>' : '</div>'}</li>`).join('')}</ol></section>`).join('')}</main>`);
   const text = Object.fromEntries(days.map(d => [d.n, [d.a, d.b].flatMap(x => [x.short, x.t, sphereName[x.s], x.key ?? '', ...(S.days[d.n] ? [...(x.idea ?? x.p), ...(x.ex?.p ?? [])] : [])]).concat(S.days[d.n] ? [deep[d.n].t, ...deep[d.n].p] : []).join(' ').toLowerCase().replace(/[*_]/g, '')]));
   $('.find input').oninput = e => {
     const words = e.target.value.toLowerCase().trim().split(/\s+/); let n = 0;
     $$('.list li').forEach(li => { li.hidden = !words.every(w => text[li.dataset.n].includes(w)); n += !li.hidden; });
+    $$('.week-list').forEach(w => { w.hidden = !$('li:not([hidden])', w); });
     $('.none').hidden = n > 0;
   };
 }
@@ -423,9 +428,9 @@ function codexPage(n) {
   const d = days[n - 1]; if (!d || !S.days[n]) return void (location.hash = '#/codex');
   const { a, b } = d;
   show(`<main class="page">${back('#/codex', 'Кодекс')}<h1>${md(a.t)}</h1><p class="soft">День ${pos(n)}, ${sphereName[a.s]}</p>
-    ${paras(a.idea)}${figBox(a.fig)}${a.pic ? pic(a.pic) : ''}<p class="key">${md(a.key)}</p>
-    <section><h3>${md(a.ex.t)}</h3>${a.ex.pic ? pic(a.ex.pic) : ''}${paras(a.ex.p)}</section>
-    <section><h3>${md(b.t)}</h3>${b.pic ? pic(b.pic) : ''}${paras(b.p)}${figBox(b.fig)}</section>
+    ${ideaPage(a)}
+    <section><h3>${md(a.ex.t)}</h3>${a.ex.pic ? pic(a.ex.pic) : ''}${read(a.ex.p)}</section>
+    <section><h3>${md(b.t)}</h3>${modernPage(b)}</section>
     <section><h3>Фраза для розмови</h3><p class="talk">${esc(d.talk)}</p></section>
     <section><h3>Глибше</h3><p>${deepLink(n)}</p></section>
     ${taskOf[n] ? `<section><h3>Виклик</h3><p><a href="#/task/${taskOf[n].id}">${md(taskOf[n].t)}</a> <span class="small soft">${taskState(taskOf[n])}</span></p></section>` : ''}
@@ -436,7 +441,7 @@ function codexPage(n) {
 const deepLink = n => `<a href="#/deep/${n}">${md(deep[n].t)}</a>${S.days[n]?.deep ? ' <span class="small soft">прочитано</span>' : ''}`;
 function deepPage(n) {
   const x = deep[n]; if (!x || !S.days[n]) return void (location.hash = '#/codex');
-  show(`<main class="page">${back(`#/codex/${n}`, days[n - 1].a.short)}<h1>${md(x.t)}</h1>${paras(x.p.slice(0, 1))}${figBox(x.fig)}${paras(x.p.slice(1))}
+  show(`<main class="page">${back(`#/codex/${n}`, days[n - 1].a.short)}<h1>${md(x.t)}</h1>${read(x.p.slice(0, 1))}${figBox(x.fig)}${read(x.p.slice(1))}
     <section class="check-deep"></section>
     <p class="small soft">Джерело: <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></p></main>`);
   mountFigs(); listen(app, x.p);

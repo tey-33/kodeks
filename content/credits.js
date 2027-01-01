@@ -1,5 +1,13 @@
 // Pictures from Wikimedia Commons, scaled down. Generated: author, licence, source page, size.
 export default {
+ "arc-florence": {
+  "author": "Vyacheslav Argenberg",
+  "lic": "CC BY 4.0",
+  "licUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Brunelleschi%27s_Dome_of_Florence_Cathedral.jpg",
+  "w": 900,
+  "h": 600
+ },
  "art-airpump": {
   "author": "Joseph Wright of Derby",
   "lic": "суспільне надбання",
@@ -152,6 +160,14 @@ export default {
   "w": 900,
   "h": 900
  },
+ "ast-golden": {
+  "author": "NASA/JPL",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Sounds_of_Earth_Record_Cover_-_GPN-2000-001978.jpg",
+  "w": 900,
+  "h": 900
+ },
  "ast-helix": {
   "author": "NASA, ESA, C.R. O'Dell (Vanderbilt University), M. Meixner and P. McCullough (STScI)",
   "lic": "суспільне надбання",
@@ -198,6 +214,14 @@ export default {
   "licUrl": "https://creativecommons.org/licenses/by/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:EHT_Sagittarius_A_black_hole.tif",
   "w": 900,
+  "h": 900
+ },
+ "ast-webbdeep": {
+  "author": "NASA, ESA, CSA, and STScI",
+  "lic": "суспільне надбання",
+  "licUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg",
+  "w": 882,
   "h": 900
  },
  "bar-karl": {
