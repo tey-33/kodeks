@@ -1,18 +1,37 @@
-# Draws the app icon: eighteen sectors on blue paper, some filled with red chalk. Usage: python -P tools/icons.py
-from math import sin, cos, pi
+# Draws the app icon: a mosaic of six fields of knowledge, one poster colour each. Usage: python -P tools/icons.py
+# The figures stay inside the middle 80 % of the square, because Android may cut the icon into a circle.
+from math import pi, cos, sin
 from pathlib import Path
 from PIL import Image, ImageDraw
-S = 2048; C = S / 2; im = Image.new('RGB', (S, S), '#c3d1d9'); d = ImageDraw.Draw(im)
-levels = [3, 1, 4, 2, 3, 1, 2, 4, 1, 3, 2, 4, 1, 2, 3, 1, 4, 2]; R0, STEP = 300, 118; w = 2 * pi / 18
-def arc(r, a1, a2, n=14): return [(C + r * sin(a1 + (a2 - a1) * i / n), C - r * cos(a1 + (a2 - a1) * i / n)) for i in range(n + 1)]
-for i, lv in enumerate(levels):
-    for k in range(4):
-        a1, a2 = i * w - w / 2, i * w + w / 2; r1, r2 = R0 + STEP * k, R0 + STEP * (k + 1)
-        d.polygon(arc(r2, a1, a2) + arc(r1, a2, a1), fill='#982c1c' if k < lv else '#eef3f5')
-for i in range(18): a = i * w + w / 2; d.line([(C + R0 * sin(a), C - R0 * cos(a)), (C + (R0 + 4 * STEP + 6) * sin(a), C - (R0 + 4 * STEP + 6) * cos(a))], fill='#c3d1d9', width=20)
-for k in range(1, 4): r = R0 + STEP * k; d.ellipse([C - r, C - r, C + r, C + r], outline='#c3d1d9', width=14)
-for a, b in ((0, 7), (2, 11), (4, 16), (7, 13), (9, 16), (11, 0)):
-    p, q = ((C + 280 * sin(x * w), C - 280 * cos(x * w)) for x in (a, b))
-    d.line([((1 - t) ** 2 * p[0] + 2 * t * (1 - t) * C + t * t * q[0], (1 - t) ** 2 * p[1] + 2 * t * (1 - t) * C + t * t * q[1]) for t in (i / 30 for i in range(31))], fill='#17212c', width=16, joint='curve')
+S = 2048; im = Image.new('RGB', (S, S)); d = ImageDraw.Draw(im)
+INK, WHITE = '#1c1633', '#ffffff'
+W, H = S / 2, S / 3
+FIELDS = [('#2a3fe0', WHITE), ('#ff7a33', INK), ('#ff8db8', INK), ('#ffc928', INK), ('#6a35b8', WHITE), ('#0a7d50', WHITE)]
+for i, (paper, _) in enumerate(FIELDS):
+    x, y = (i % 2) * W, (i // 2) * H
+    d.rectangle([x, y, x + W, y + H], fill=paper)
+def at(i, dx=0.0, dy=0.0):
+    """A point of a tile, moved towards the middle of the icon so that a round mask does not cut it."""
+    col, row = i % 2, i // 2
+    return col * W + W / 2 + (90 if col == 0 else -90) + dx, row * H + H / 2 + (90 if row == 0 else -90 if row == 2 else 0) + dy
+def ring(i, r, w): x, y = at(i); d.ellipse([x - r, y - r, x + r, y + r], outline=FIELDS[i][1], width=w)
+def dot(x, y, r, c): d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+# numbers and space: an orbit
+ring(0, 205, 34); dot(*at(0), 78, WHITE); x, y = at(0); dot(x + 205 * cos(-pi / 4), y + 205 * sin(-pi / 4), 58, WHITE)
+# things: an arch
+x, y = at(1); d.pieslice([x - 210, y - 200, x + 210, y + 220], 180, 360, fill=INK); d.rectangle([x - 210, y + 9, x + 210, y + 200], fill=INK)
+d.pieslice([x - 105, y - 95, x + 105, y + 115], 180, 360, fill='#ff7a33'); d.rectangle([x - 105, y + 9, x + 105, y + 201], fill='#ff7a33')
+# arts: two halves of a circle that have slid apart
+x, y = at(2); d.pieslice([x - 205, y - 235, x + 205, y + 175], 90, 270, fill=INK); d.pieslice([x - 205, y - 175, x + 205, y + 235], 270, 90, fill=INK)
+# society: many people
+for a in range(3):
+    for b in range(3): dot(*at(3, (a - 1) * 155, (b - 1) * 155), 58, INK)
+# thought: a spiral
+x, y = at(4); pts = [(x + (22 + 190 * t) * cos(t * 5 * pi), y + (22 + 190 * t) * sin(t * 5 * pi)) for t in (k / 300 for k in range(301))]
+for p in pts: dot(*p, 21, WHITE)
+# life: a leaf
+x, y = at(5); leaf = [(x - 200 + 400 * t, y + 200 - 400 * t, sin(pi * t) * 125) for t in (k / 60 for k in range(61))]; r2 = 2 ** .5
+d.polygon([(a - w / r2, b - w / r2) for a, b, w in leaf] + [(a + w / r2, b + w / r2) for a, b, w in reversed(leaf)], fill=WHITE)
+d.line([(x - 200, y + 200), (x + 90, y - 90)], fill='#0a7d50', width=26)
 out = Path(__file__).resolve().parent.parent / 'icons'
 for n in (180, 192, 512): im.resize((n, n), Image.LANCZOS).save(out / f'{n}.png', optimize=True)
